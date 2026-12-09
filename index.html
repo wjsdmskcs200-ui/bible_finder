@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex,nofollow">
+<title>개역개정 성경찾기 (순복음 Ver)</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --card: #ffffff;
+    --ink: #1c2434;
+    --muted: #6b7686;
+    --line: #e3e8f0;
+    --accent: #2f6bff;
+    --accent-hover: #1f56e0;
+    --accent-soft: #e8efff;
+    --copy: #0e9f8e;
+    --copy-hover: #0b857a;
+    --row-alt: #f7f9fd;
+    --err: #d92d20;
+    --ok: #079455;
+    --fs: 17px;
+    --font: "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); line-height: 1.55; -webkit-text-size-adjust: 100%;
+  }
+  [hidden] { display: none !important; }
+  button, input { font-family: inherit; }
+
+  /* ── 공통 버튼 ── */
+  .btn {
+    border: 0; border-radius: 10px; padding: 0 18px; height: 42px; cursor: pointer;
+    font-size: 15px; font-weight: 700; color: #fff; background: var(--accent);
+    transition: background .15s, transform .05s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn.copy { background: var(--copy); }
+  .btn.copy:hover { background: var(--copy-hover); }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+  .btn.ghost:hover { background: var(--accent-soft); border-color: #c9d8ff; }
+  .btn.small { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn { white-space: nowrap; }
+
+  /* ── 상단 ── */
+  .wrap { max-width: 920px; margin: 0 auto; padding: 22px 16px 40px; }
+  .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 40px; margin-top: -12px; font-size: 13px; color: var(--muted); }
+  .topbar .who { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h1 {
+    margin: 4px 0 18px; text-align: center; font-size: clamp(22px, 4.6vw, 30px);
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+  h1 span { color: var(--accent); }
+
+  /* ── 카드 ── */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(20,30,60,.04), 0 8px 24px rgba(20,30,60,.05); }
+
+  /* ── 로그인 ── */
+  .auth { max-width: 420px; margin: 6vh auto 0; padding: 26px 24px 24px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
+  .tabs button { border: 0; background: transparent; height: 38px; border-radius: 8px; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .tabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(20,30,60,.12); }
+  .field { display: block; margin-bottom: 14px; }
+  .field > span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #3b4558; }
+  .field input {
+    width: 100%; height: 46px; border: 1px solid #cfd7e6; border-radius: 10px; padding: 0 14px;
+    font-size: 16px; background: #fff; color: var(--ink); outline: none;
+  }
+  .field input:focus, .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .auth .btn.full { width: 100%; height: 46px; font-size: 16px; margin-top: 4px; }
+  .msg { min-height: 22px; font-size: 14px; margin: 8px 0 0; }
+  .msg.err { color: var(--err); }
+  .msg.ok { color: var(--ok); }
+  .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 6px 0; text-decoration: underline; }
+  .center { text-align: center; }
+  .note { color: var(--muted); font-size: 14px; }
+  .big-icon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+
+  /* ── 검색 ── */
+  .search { display: flex; gap: 10px; align-items: center; padding: 14px; }
+  .search label { font-weight: 800; font-size: 15px; white-space: nowrap; }
+  .search input {
+    flex: 1; min-width: 0; height: 46px; border: 1px solid #cfd7e6; border-radius: 10px; padding: 0 14px;
+    font-size: 17px; outline: none; background: #fff; color: var(--ink);
+  }
+  .search .btn { height: 46px; padding: 0 26px; font-size: 16px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 4px 14px; }
+
+  /* ── 결과 표 ── */
+  .result { overflow: hidden; }
+  .result-head {
+    display: flex; align-items: center; gap: 14px; padding: 12px 16px; flex-wrap: wrap;
+    background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+  }
+  .result-head h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; margin-right: auto; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #3b4558; cursor: pointer; user-select: none; }
+  .chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+  .cols, .row { display: grid; grid-template-columns: 78px 1fr 98px; align-items: start; }
+  .cols.kw, .row.kw { grid-template-columns: 112px 1fr 98px; }
+  .cols { background: #eef2fa; font-size: 13px; font-weight: 800; color: #4a5568; text-align: center; }
+  .cols > div { padding: 9px 6px; }
+  .row { border-top: 1px solid var(--line); }
+  .row:nth-child(even) { background: var(--row-alt); }
+  .row .v { padding: 12px 6px; text-align: center; color: var(--accent); font-weight: 800; font-size: calc(var(--fs) - 1px); }
+  .row .t { padding: 12px 10px; font-size: var(--fs); line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+  .row .c { padding: 9px 8px; text-align: center; }
+  /* 복사한 절 표시 (현재 조회 결과에서만 유지) */
+  .row.copied { background: #e8f7f1 !important; box-shadow: inset 4px 0 0 var(--copy); }
+  .row.copied .v { color: var(--copy); }
+  .row.copied .v::before { content: "✓ "; }
+  .btn.copy.done { background: #fff; color: var(--copy); border: 1px solid var(--copy); }
+  .btn.copy.done:hover { background: #e8f7f1; }
+  .empty { padding: 36px 16px; text-align: center; color: var(--muted); }
+  .error-box { padding: 22px 18px; color: var(--err); white-space: pre-line; }
+  .maintabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e6ebf5; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
+  .maintabs button { border: 0; height: 44px; border-radius: 10px; background: transparent; font-size: 16px; font-weight: 800; color: var(--muted); cursor: pointer; }
+  .maintabs button:hover { color: var(--accent); }
+  .maintabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(20,30,60,.14); }
+  mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; }
+  .more { text-align: center; padding: 14px; border-top: 1px solid var(--line); }
+  .error-box .act { margin-top: 14px; }
+  .tools { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tools .sp { flex: 1; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0;
+    background: #1c2434; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    transition: .2s; pointer-events: none; z-index: 20;
+  }
+  .toast.show { opacity: .95; transform: translate(-50%, 0); }
+
+  @media (max-width: 560px) {
+    .search label { display: none; }
+    .search { padding: 10px; }
+    .cols, .row { grid-template-columns: 56px 1fr 80px; }
+    .cols.kw, .row.kw { grid-template-columns: 84px 1fr 80px; }
+    .row .t { padding: 12px 6px; }
+    .btn.small { padding: 0 8px; }
+    .row .c { padding: 9px 4px; }
+    .result-head { gap: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar" id="topbar" hidden>
+    <span class="who" id="who"></span>
+    <button class="btn ghost small" id="btn-logout">로그아웃</button>
+  </div>
+
+  <h1>개역개정 성경찾기 <span>(순복음 Ver)</span></h1>
+
+  <!-- 설정 필요 -->
+  <section class="card auth center" id="view-config" hidden>
+    <div class="big-icon">⚙️</div>
+    <h3 style="margin:0 0 8px">설정이 필요합니다</h3>
+    <p class="note">파일 안의 <b>SUPABASE_URL</b> 과 <b>SUPABASE_KEY</b> 를<br>본인의 Supabase 값으로 바꿔 주세요.</p>
+  </section>
+
+  <!-- 로그인 / 회원가입 -->
+  <section class="card auth" id="view-auth" hidden>
+    <div class="tabs">
+      <button type="button" id="tab-login" class="on">로그인</button>
+      <button type="button" id="tab-signup">회원가입</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <label class="field"><span>이메일</span>
+        <input type="email" id="a-email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+      <label class="field"><span>비밀번호</span>
+        <input type="password" id="a-pw" autocomplete="current-password" placeholder="6자 이상"></label>
+      <label class="field" id="pw2-wrap" hidden><span>비밀번호 확인</span>
+        <input type="password" id="a-pw2" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력"></label>
+      <button class="btn full" id="auth-submit" type="submit">로그인</button>
+      <p class="msg" id="auth-msg" role="status"></p>
+      <div class="center"><button type="button" class="linkbtn" id="btn-forgot">비밀번호를 잊으셨나요?</button></div>
+    </form>
+    <p class="note center" id="signup-note" hidden style="margin:10px 0 0">가입 후 <b>관리자 승인</b>이 되어야 말씀을 볼 수 있습니다.</p>
+  </section>
+
+  <!-- 비밀번호 재설정 -->
+  <section class="card auth" id="view-recover" hidden>
+    <h3 style="margin:0 0 14px">새 비밀번호 설정</h3>
+    <form id="rec-form" novalidate>
+      <label class="field"><span>새 비밀번호</span><input type="password" id="r-pw" autocomplete="new-password" placeholder="6자 이상"></label>
+      <label class="field"><span>새 비밀번호 확인</span><input type="password" id="r-pw2" autocomplete="new-password"></label>
+      <button class="btn full" type="submit">비밀번호 변경</button>
+      <p class="msg" id="rec-msg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- 승인 대기 -->
+  <section class="card auth center" id="view-pending" hidden>
+    <div class="big-icon">⏳</div>
+    <h3 style="margin:0 0 8px" id="pending-title">승인 대기 중입니다</h3>
+    <p class="note" id="pending-text">관리자가 승인하면 사용할 수 있습니다.</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+      <button class="btn" id="btn-recheck">다시 확인</button>
+      <button class="btn ghost" id="btn-logout2">로그아웃</button>
+    </div>
+  </section>
+
+  <!-- 본 화면 -->
+  <main id="view-app" hidden>
+    <div class="maintabs" role="tablist">
+      <button type="button" id="mt-ref" class="on" role="tab">성경장절 찾기</button>
+      <button type="button" id="mt-kw" role="tab">성경내용찾기</button>
+    </div>
+    <div class="card search">
+      <label for="q">키워드</label>
+      <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 창 1:1">
+      <button class="btn" id="btn-search">검색</button>
+    </div>
+    <p class="hint" id="hint"></p>
+
+    <div class="card result" id="result">
+      <div class="result-head">
+        <h2 id="r-title">&nbsp;</h2>
+        <label class="chk"><input type="checkbox" id="o-colon"> 1:1 형식으로 표시</label>
+        <label class="chk"><input type="checkbox" id="o-verse"> 절 표시</label>
+        <button class="btn copy small" id="btn-copyall">전체 복사</button>
+      </div>
+      <div class="cols" id="cols"><div>절</div><div>말씀 내용</div><div>복사</div></div>
+      <div id="rows"></div>
+      <div class="more" id="more" hidden><button class="btn ghost" id="btn-more">더 보기</button></div>
+    </div>
+
+    <div class="tools">
+      <button class="btn ghost small" id="btn-prev">◀ 이전 장</button>
+      <button class="btn ghost small" id="btn-next">다음 장 ▶</button>
+      <span class="sp"></span>
+      <button class="btn ghost small" id="btn-fsdown" aria-label="글자 작게">A-</button>
+      <button class="btn ghost small" id="btn-fsup" aria-label="글자 크게">A+</button>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ════════════════════════════  [설정]  ════════════════════════════
+   Supabase 대시보드 > Project Settings > API 에서 복사해 붙여넣으세요.
+   - SUPABASE_URL : Project URL
+   - SUPABASE_KEY : anon public key (또는 publishable key)   ※ service_role(secret) 키는 절대 넣지 마세요.
+   ═══════════════════════════════════════════════════════════════════ */
+const SUPABASE_URL = "https://qqmebndptbrvlzlkklxn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OPDTpDVMK7xwzLcArD7xNw_lWpkXl6x";
+const BIBLE_TABLE = "biblefind";
+const MEMBER_TABLE = "bible_members";
+
+/* ── 단어 치환 (자동 적용) ── 줄을 추가하면 치환 단어를 늘릴 수 있습니다. */
+const REPLACEMENTS = [["세례", "침례"], ["여호와", "야훼"]];
+const applyRepl = t => REPLACEMENTS.reduce((s, [a, b]) => s.split(a).join(b), t);
+const reverseRepl = t => REPLACEMENTS.reduce((s, [a, b]) => s.split(b).join(a), t);
+
+/* ── 성경 책 정보 [번호, 이름, 약칭, 장 수] ── */
+const BOOKS = [
+[1, "창세기", "창", 50],
+    [2, "출애굽기", "출", 40],
+    [3, "레위기", "레", 27],
+    [4, "민수기", "민", 36],
+    [5, "신명기", "신", 34],
+    [6, "여호수아", "수", 24],
+    [7, "사사기", "삿", 21],
+    [8, "룻기", "룻", 4],
+    [9, "사무엘상", "삼상", 31],
+    [10, "사무엘하", "삼하", 24],
+    [11, "열왕기상", "왕상", 22],
+    [12, "열왕기하", "왕하", 25],
+    [13, "역대상", "대상", 29],
+    [14, "역대하", "대하", 36],
+    [15, "에스라", "스", 10],
+    [16, "느헤미야", "느", 13],
+    [17, "에스더", "에", 10],
+    [18, "욥기", "욥", 42],
+    [19, "시편", "시", 150],
+    [20, "잠언", "잠", 31],
+    [21, "전도서", "전", 12],
+    [22, "아가", "아", 8],
+    [23, "이사야", "사", 66],
+    [24, "예레미야", "렘", 52],
+    [25, "예레미야애가", "애", 5],
+    [26, "에스겔", "겔", 48],
+    [27, "다니엘", "단", 12],
+    [28, "호세아", "호", 14],
+    [29, "요엘", "욜", 3],
+    [30, "아모스", "암", 9],
+    [31, "오바댜", "옵", 1],
+    [32, "요나", "욘", 4],
+    [33, "미가", "미", 7],
+    [34, "나훔", "나", 3],
+    [35, "하박국", "합", 3],
+    [36, "스바냐", "습", 3],
+    [37, "학개", "학", 2],
+    [38, "스가랴", "슥", 14],
+    [39, "말라기", "말", 4],
+    [40, "마태복음", "마", 28],
+    [41, "마가복음", "막", 16],
+    [42, "누가복음", "눅", 24],
+    [43, "요한복음", "요", 21],
+    [44, "사도행전", "행", 28],
+    [45, "로마서", "롬", 16],
+    [46, "고린도전서", "고전", 16],
+    [47, "고린도후서", "고후", 13],
+    [48, "갈라디아서", "갈", 6],
+    [49, "에베소서", "엡", 6],
+    [50, "빌립보서", "빌", 4],
+    [51, "골로새서", "골", 4],
+    [52, "데살로니가전서", "살전", 5],
+    [53, "데살로니가후서", "살후", 3],
+    [54, "디모데전서", "딤전", 6],
+    [55, "디모데후서", "딤후", 4],
+    [56, "디도서", "딛", 3],
+    [57, "빌레몬서", "몬", 1],
+    [58, "히브리서", "히", 13],
+    [59, "야고보서", "약", 5],
+    [60, "베드로전서", "벧전", 5],
+    [61, "베드로후서", "벧후", 3],
+    [62, "요한1서", "요일", 5],
+    [63, "요한2서", "요이", 1],
+    [64, "요한3서", "요삼", 1],
+    [65, "유다서", "유", 1],
+    [66, "요한계시록", "계", 22]
+];
+
+/* ═════════════════════════  공통 도구  ═════════════════════════ */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+}
+const VIEWS = ["config", "auth", "recover", "pending", "app"];
+function showView(name) {
+  VIEWS.forEach(v => { $("#view-" + v).hidden = v !== name; });
+  $("#topbar").hidden = !(name === "app" || name === "pending");
+}
+function setMsg(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+
+/* ═════════════════════════  Supabase 인증 (REST)  ═════════════════════════ */
+const API = SUPABASE_URL.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
+class ApiError extends Error { constructor(m, status) { super(m); this.status = status; } }
+
+function koError(raw) {
+  const m = String(raw || "");
+  const map = [
+    [/invalid login credentials/i, "이메일 또는 비밀번호가 올바르지 않습니다."],
+    [/email not confirmed/i, "이메일 인증이 아직 완료되지 않았습니다. 메일함의 인증 링크를 눌러 주세요."],
+    [/already registered|already been registered/i, "이미 가입된 이메일입니다. 로그인해 주세요."],
+    [/password should be at least|weak password/i, "비밀번호가 너무 짧거나 약합니다. 6자 이상으로 입력해 주세요."],
+    [/rate limit|too many|security purposes/i, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."],
+    [/signups? not allowed|signup is disabled/i, "현재 회원가입이 막혀 있습니다."],
+    [/invalid email|unable to validate email|valid email/i, "이메일 형식을 확인해 주세요."],
+    [/same password/i, "이전과 다른 비밀번호를 입력해 주세요."],
+  ];
+  for (const [re, ko] of map) if (re.test(m)) return ko;
+  return m || "알 수 없는 오류가 발생했습니다.";
+}
+
+async function authCall(path, { method = "POST", body, token } = {}) {
+  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  let res;
+  try {
+    res = await fetch(API + "/auth/v1" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) {
+    throw new ApiError("서버에 연결할 수 없습니다. 인터넷 연결과 SUPABASE_URL 을 확인해 주세요.", 0);
+  }
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new ApiError(koError((data && (data.error_description || data.msg || data.message || data.error)) || ("HTTP " + res.status)), res.status);
+  return data;
+}
+
+let session = store.get("bf_session");   // {access_token, refresh_token, expires_at, email}
+function saveSession(d) {
+  if (!d || !d.access_token) return null;
+  session = {
+    access_token: d.access_token, refresh_token: d.refresh_token,
+    expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+    email: (d.user && d.user.email) || (session && session.email) || "",
+  };
+  store.set("bf_session", session);
+  return session;
+}
+function clearSession() { session = null; store.del("bf_session"); }
+
+let refreshing = null;
+async function refreshSession() {
+  if (!session || !session.refresh_token) throw new ApiError("로그인이 필요합니다.", 401);
+  if (!refreshing) {
+    refreshing = authCall("/token?grant_type=refresh_token", { body: { refresh_token: session.refresh_token } })
+      .then(d => { saveSession(d); })
+      .catch(e => { if (e.status && e.status < 500) clearSession(); throw e; })
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+async function getToken() {
+  if (!session) throw new ApiError("로그인이 필요합니다.", 401);
+  if (session.expires_at - 60 < Date.now() / 1000) await refreshSession();
+  return session.access_token;
+}
+
+/* ═════════════════════════  데이터 조회 (REST)  ═════════════════════════ */
+async function rest(pathQuery, retry = true) {
+  const token = await getToken();
+  let res;
+  try {
+    res = await fetch(API + "/rest/v1/" + pathQuery, {
+      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token, Accept: "application/json" },
+    });
+  } catch (e) {
+    throw new ApiError("서버에 연결할 수 없습니다.\n인터넷 연결과 SUPABASE_URL 을 확인해 주세요.", 0);
+  }
+  if (res.status === 401 && retry) { await refreshSession(); return rest(pathQuery, false); }
+  if (!res.ok) {
+    let d = null; try { d = await res.json(); } catch (e) {}
+    const code = d && d.code;
+    if (res.status === 404 || code === "PGRST205" || code === "42P01")
+      throw new ApiError("테이블을 찾을 수 없습니다.\nSUPABASE_URL 과 테이블 이름, 그리고 setup_auth.sql 실행 여부를 확인해 주세요.", res.status);
+    if (res.status === 401) throw new ApiError("로그인이 만료되었습니다. 다시 로그인해 주세요.", 401);
+    throw new ApiError("Supabase 오류 (HTTP " + res.status + ")", res.status);
+  }
+  return res.json();
+}
+async function restAll(query) {            // 1000행씩 이어서 모두 가져오기
+  const out = []; const PAGE = 1000;
+  for (let off = 0; ; off += PAGE) {
+    const rows = await rest(`${query}&limit=${PAGE}&offset=${off}`);
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+async function checkApproved() {            // true / false
+  const rows = await rest(`${MEMBER_TABLE}?select=approved`);
+  return rows.length > 0 && rows[0].approved === true;
+}
+
+/* ═════════════════════════  성경 구절 해석  ═════════════════════════ */
+const bookName = new Map(BOOKS.map(b => [b[0], b[1]]));
+const bookShort = new Map(BOOKS.map(b => [b[0], b[2]]));
+const maxChapter = new Map(BOOKS.map(b => [b[0], b[3]]));
+const aliases = new Map();
+BOOKS.forEach(([no, name, short]) => { aliases.set(name, no); aliases.set(short, no); });
+const EXTRA = { "요한일서": 62, "요한이서": 63, "요한삼서": 64, "요한": 43, "요1서": 62, "요2서": 63, "요3서": 64,
+                "애가": 25, "시": 19, "계시록": 66, "요한계시": 66 };
+Object.entries(EXTRA).forEach(([k, no]) => { if (!aliases.has(k)) aliases.set(k, no); });
+const aliasList = [...aliases.keys()].sort((a, b) => b.length - a.length);
+const unitOf = book => bookName.get(book) === "시편" ? "편" : "장";
+
+function parseRef(text) {
+  let s = text.trim().replace(/\s+/g, "");
+  s = s.replace(/[～∼]/g, "~").replace(/[–—－]/g, "-").replace(/：/g, ":").replace(/，/g, ",").replace(/~/g, "-");
+  if (!s) return null;
+  const cands = aliasList.filter(a => s.startsWith(a)).map(a => ({ book: aliases.get(a), len: a.length }));
+  const m = s.match(/^([^\d:]+)/);
+  if (m) {
+    const head = m[1];
+    if (!aliases.has(head) && head.length >= 2) {
+      const hits = BOOKS.filter(b => b[1].startsWith(head));
+      if (hits.length === 1) cands.push({ book: hits[0][0], len: head.length });
+    }
+  }
+  for (const c of cands) {
+    const r = parseRest(c.book, s.slice(c.len));
+    if (r) return { book: c.book, segs: r.segs, label: r.label, label2: r.label2 };
+  }
+  return null;
+}
+
+function parseRest(book, rest) {
+  const name = bookName.get(book), u = unitOf(book);
+  if (!rest || !/^\d/.test(rest)) return null;
+  let m = rest.match(/^(\d+)-(\d+)[장편]?$/);
+  if (m) {                                           // 장 범위: 창 1-3
+    let a = +m[1], b = +m[2]; if (a > b) [a, b] = [b, a];
+    const lb = a === b ? `${name} ${a}${u}` : `${name} ${a}-${b}${u}`;
+    return { segs: [[a * 1000, b * 1000 + 999]], label: lb, label2: lb };
+  }
+  m = rest.match(/^(\d+)[장편]?[:.]?(.*)$/);
+  if (!m) return null;
+  const ch = +m[1], vs = m[2].replace(/절/g, "");
+  if (!vs) { const lb = `${name} ${ch}${u}`; return { segs: [[ch * 1000, ch * 1000 + 999]], label: lb, label2: lb }; }
+  const segs = [], specs = [], cspecs = []; let hasCross = false;
+  for (const part of vs.split(",")) {
+    const pm = part.match(/^(\d+)(?:-(\d+)(?::(\d+))?)?$/);
+    if (!pm) return null;
+    let a = +pm[1];
+    if (pm[3]) {                                     // 1:30-2:3 (장을 넘는 범위)
+      const c2 = +pm[2], v2 = +pm[3];
+      if (c2 < ch || (c2 === ch && v2 < a)) return null;
+      segs.push([ch * 1000 + a, c2 * 1000 + v2]);
+      specs.push(`${ch}${u} ${a}절 - ${c2}${u} ${v2}절`); cspecs.push(`${ch}:${a}-${c2}:${v2}`); hasCross = true;
+    } else {
+      let b = pm[2] ? +pm[2] : a; if (a > b) [a, b] = [b, a];
+      segs.push([ch * 1000 + a, ch * 1000 + b]);
+      specs.push(a === b ? `${a}` : `${a}-${b}`); cspecs.push(a === b ? `${ch}:${a}` : `${ch}:${a}-${b}`);
+    }
+  }
+  if (hasCross) {
+    const parts = specs.map(sp => sp.includes("절 -") ? sp : `${ch}${u} ${sp}절`);
+    return { segs, label: `${name} ` + parts.join(", "), label2: `${name} ` + cspecs.join(", ") };
+  }
+  return { segs, label: `${name} ${ch}${u} ${specs.join(",")}절`, label2: `${name} ${ch}:${specs.join(",")}` };
+}
+
+/* ── 구절 가져오기 (장 단위 캐시) ── */
+const cache = new Map();   // "book:chapter" -> [{verse, text}]
+async function fetchRef(book, segs) {
+  const chapters = new Set();
+  segs.forEach(([a, b]) => { for (let c = Math.floor(a / 1000); c <= Math.floor(b / 1000); c++) chapters.add(c); });
+  const sorted = [...chapters].sort((x, y) => x - y);
+  const need = sorted.filter(c => !cache.has(book + ":" + c) && c >= 1 && c <= maxChapter.get(book));
+  if (need.length) {
+    const raw = await restAll(`${BIBLE_TABLE}?select=chapter,verse,text&book_no=eq.${book}&chapter=in.(${need.join(",")})&order=chapter.asc,verse.asc`);
+    if (!raw.length) throw new ApiError("말씀 데이터를 읽어 오지 못했습니다.\n관리자 승인 여부와 biblefind 읽기 정책(setup_auth.sql)을 확인해 주세요.", 0);
+    const g = new Map(need.map(c => [c, []]));
+    raw.forEach(r => { if (!g.has(r.chapter)) g.set(r.chapter, []); g.get(r.chapter).push({ verse: r.verse, text: r.text }); });
+    need.forEach(c => cache.set(book + ":" + c, g.get(c) || []));
+  }
+  const rows = [];
+  for (const c of sorted)
+    for (const v of cache.get(book + ":" + c) || []) {
+      const key = c * 1000 + v.verse;
+      if (segs.some(([a, b]) => a <= key && key <= b)) rows.push({ book, chapter: c, verse: v.verse, text: v.text });
+    }
+  return rows;
+}
+const KW_CAP = 3000;      // 단어 검색 최대 결과 수
+async function searchText(query, cap = KW_CAP) {
+  const terms = query.split(/\s+/).filter(Boolean).map(reverseRepl);
+  if (!terms.length) return { rows: [], capped: false };
+  let q = `${BIBLE_TABLE}?select=book_no,chapter,verse,text&order=book_no.asc,chapter.asc,verse.asc`;
+  terms.forEach(t => {
+    const esc = t.replace(/[\\%_]/g, "\\$&");
+    q += "&text=ilike." + encodeURIComponent("*" + esc + "*");
+  });
+  const out = []; const PAGE = 1000;
+  for (let off = 0; ; off += PAGE) {            // 1000개씩 이어서 가져오기
+    const rows = await rest(`${q}&limit=${PAGE}&offset=${off}`);
+    out.push(...rows);
+    if (rows.length < PAGE || out.length > cap) break;
+  }
+  const capped = out.length > cap;
+  return { capped, rows: out.slice(0, cap).map(r => ({ book: r.book_no, chapter: r.chapter, verse: r.verse, text: r.text })) };
+}
+
+/* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
+const settings = Object.assign({ colon: false, verse: false, fs: 17, tab: "ref" }, store.get("bf_settings") || {});
+if (settings.tab !== "ref" && settings.tab !== "kw") settings.tab = "ref";
+const saveSettings = () => store.set("bf_settings", settings);
+let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
+let nav = null;         // {book, chapter}
+let reqId = 0;
+let searchHistory = []; let histPos = 0;
+const MORE = 200;       // 단어 검색 결과를 한 번에 보여 주는 개수
+// 탭별로 결과/기록/입력값을 따로 보관 (탭을 오가도 각자 유지됨)
+const newTab = () => ({ result: null, nav: null, history: [], histPos: 0, q: "" });
+let tabs = { ref: newTab(), kw: newTab() };
+let cur = settings.tab;
+const TAB_TEXT = {
+  ref: { ph: "예) 창 1:1", hint: "예) 창 1:1 &nbsp;|&nbsp; 욥기 1:20-22 &nbsp;|&nbsp; 시 23 &nbsp;|&nbsp; 요 3:16,18 &nbsp;|&nbsp; 창 1-3",
+         empty: "성경 구절을 입력하고 검색해 보세요." },
+  kw:  { ph: "예) 사랑", hint: "예) 사랑 &nbsp;|&nbsp; 믿음 소망 (띄어쓰기로 구분한 단어를 모두 포함한 구절) &nbsp;|&nbsp; 야훼 이름",
+         empty: "찾고 싶은 단어를 입력하고 검색해 보세요. 그 단어가 들어간 모든 구절을 보여 드립니다." },
+};
+function saveTabState() { tabs[cur] = { result, nav, history: searchHistory, histPos, q: $("#q").value }; }
+function loadTabState() {
+  const s = tabs[cur]; result = s.result; nav = s.nav; searchHistory = s.history; histPos = s.histPos; $("#q").value = s.q;
+}
+function applyTabUI() {
+  $("#mt-ref").classList.toggle("on", cur === "ref"); $("#mt-kw").classList.toggle("on", cur === "kw");
+  $("#mt-ref").setAttribute("aria-selected", cur === "ref"); $("#mt-kw").setAttribute("aria-selected", cur === "kw");
+  $("#q").placeholder = TAB_TEXT[cur].ph; $("#hint").innerHTML = TAB_TEXT[cur].hint;
+  $("#btn-prev").hidden = cur === "kw"; $("#btn-next").hidden = cur === "kw";
+  render();
+}
+function switchTab(name) {
+  if (name === cur) return;
+  saveTabState(); cur = name; settings.tab = name; saveSettings();
+  reqId++;                          // 진행 중이던 조회 결과는 버림
+  loadTabState(); applyTabUI(); window.scrollTo({ top: 0 });
+}
+function resetTabs() { tabs = { ref: newTab(), kw: newTab() }; loadTabState(); applyTabUI(); }
+
+function applyFs() { document.documentElement.style.setProperty("--fs", settings.fs + "px"); }
+function versePrefix(book, ch, v) {
+  return settings.colon ? `${bookName.get(book)} ${ch}:${v}` : `${bookName.get(book)} ${ch}${unitOf(book)} ${v}절`;
+}
+const curTitle = () => !result ? "" : (result.mode === "ref" && settings.colon ? result.title2 : result.title);
+
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch (e) {}
+  try {                                   // 구형 브라우저/비보안 환경 대비
+    const ta = document.createElement("textarea"); ta.value = s; ta.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+function flashBtn(btn, text) {
+  const old = btn.dataset.orig || btn.textContent; btn.dataset.orig = old;
+  btn.textContent = text; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = old; }, 1200);
+}
+
+function fillText(el, text, terms) {          // 검색한 단어를 노란색으로 강조
+  if (!terms || !terms.length) { el.textContent = text; return; }
+  const esc = terms.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((x, y) => y.length - x.length);
+  text.split(new RegExp("(" + esc.join("|") + ")", "g")).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) { const m = document.createElement("mark"); m.textContent = part; el.appendChild(m); }
+    else el.appendChild(document.createTextNode(part));
+  });
+}
+function appendRows(from, to) {
+  const rowsEl = $("#rows"), kw = result.mode === "kw";
+  for (let i = from; i < to; i++) {
+    const r = result.rows[i];
+    const row = document.createElement("div"); row.className = "row" + (kw ? " kw" : "");
+    const v = document.createElement("div"); v.className = "v";
+    v.textContent = kw ? `${bookShort.get(r.book)} ${r.chapter}:${r.verse}` : (result.multi ? `${r.chapter}:${r.verse}` : String(r.verse));
+    const t = document.createElement("div"); t.className = "t"; fillText(t, applyRepl(r.text), result.terms);
+    const c = document.createElement("div"); c.className = "c";
+    const b = document.createElement("button"); b.className = "btn copy small"; b.textContent = "복사";
+    b.addEventListener("click", async () => {
+      const text = applyRepl(r.text);
+      // 절 표시: 장절 조회는 '절번호 말씀', 내용 검색은 책이 제각각이라 '책 장:절 말씀' / 해제하면 말씀만
+      const s = !settings.verse ? text : (kw ? `${versePrefix(r.book, r.chapter, r.verse)} ${text}` : `${r.verse} ${text}`);
+      if (await copyText(s)) { result.copied.add(i); applyCopied(); toast("복사했습니다."); } else toast("복사에 실패했습니다.");
+    });
+    c.appendChild(b); row.append(v, t, c); rowsEl.appendChild(row);
+  }
+  applyCopied();
+  const left = result.rows.length - (result.shown || result.rows.length);
+  $("#more").hidden = !(left > 0);
+  if (left > 0) $("#btn-more").textContent = `더 보기 (${Math.min(MORE, left)}개 더 · 남은 ${left}개)`;
+}
+function render() {
+  const rowsEl = $("#rows"); rowsEl.replaceChildren(); $("#more").hidden = true;
+  const cols = $("#cols");
+  if (!result) {
+    $("#r-title").textContent = "\u00a0";
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = TAB_TEXT[cur].empty; rowsEl.appendChild(e);
+    $("#btn-prev").disabled = true; $("#btn-next").disabled = true;
+    return;
+  }
+  $("#r-title").textContent = curTitle();
+  const kw = result.mode === "kw";
+  cols.className = "cols" + (kw ? " kw" : "");
+  cols.children[0].textContent = kw ? "구절" : (result.multi ? "장:절" : "절");
+  if (!result.shown) result.shown = result.rows.length;
+  appendRows(0, Math.min(result.shown, result.rows.length));
+  const on = !!nav;
+  $("#btn-prev").disabled = !on; $("#btn-next").disabled = !on;
+}
+// 복사한 절 표시: 행을 다시 만들지 않고 현재 기록(result.copied)대로 화면만 갱신
+function applyCopied() {
+  if (!result) return;
+  $("#rows").querySelectorAll(".row").forEach((row, i) => {
+    const done = result.copied.has(i), b = row.querySelector("button");
+    row.classList.toggle("copied", done);
+    if (b) { b.classList.toggle("done", done); b.textContent = done ? "복사됨 ✓" : "복사"; }
+  });
+}
+function showMore() {
+  if (!result) return;
+  const from = result.shown, to = Math.min(result.rows.length, from + MORE);
+  result.shown = to; appendRows(from, to);
+}
+
+function showMessage(msg, action) {
+  result = null; nav = null;
+  $("#r-title").textContent = "\u00a0"; $("#more").hidden = true;
+  const box = document.createElement("div"); box.className = "error-box"; box.textContent = msg;
+  if (action) {
+    const wrap = document.createElement("div"); wrap.className = "act";
+    const b = document.createElement("button"); b.className = "btn"; b.textContent = action.label;
+    b.addEventListener("click", action.fn); wrap.appendChild(b); box.appendChild(wrap);
+  }
+  $("#rows").replaceChildren(box);
+  $("#btn-prev").disabled = true; $("#btn-next").disabled = true;
+}
+
+function goKeywordSearch(q) {                // 장절 탭에서 '단어 검색으로 보내기'
+  switchTab("kw"); $("#q").value = q; doSearch();
+}
+async function doSearch() {
+  const q = $("#q").value.trim();
+  if (!q) return;
+  if (searchHistory[searchHistory.length - 1] !== q) searchHistory.push(q);
+  histPos = searchHistory.length;
+  const id = ++reqId;
+  try {
+    if (cur === "ref") {
+      const parsed = parseRef(q);
+      if (!parsed) {
+        showMessage(`'${q}'은(는) 성경 구절 형식이 아닙니다.\n'책이름 장:절' 형식으로 입력해 주세요.  (예: 창 1:1 / 욥 1:20-22 / 시 23)\n\n단어로 찾으려면 '성경내용찾기' 탭을 이용하세요.`,
+          { label: `'성경내용찾기'에서 '${q}' 검색`, fn: () => goKeywordSearch(q) });
+        return;
+      }
+      const { book, segs, label, label2 } = parsed;
+      const mx = maxChapter.get(book);
+      if (Math.min(...segs.map(s => Math.floor(s[0] / 1000))) > mx) {
+        showMessage(`'${label}'에 해당하는 말씀이 없습니다.  (${bookName.get(book)}은(는) ${mx}${unitOf(book)}까지 있습니다)`); return;
+      }
+      $("#r-title").textContent = "조회 중…";
+      const rows = await fetchRef(book, segs);
+      if (id !== reqId) return;
+      if (!rows.length) { showMessage(`'${label}'에 해당하는 말씀이 없습니다.  (절 번호를 확인해 주세요)`); return; }
+      const chs = new Set(rows.map(r => r.chapter));
+      result = { mode: "ref", title: label, title2: label2, book, rows, multi: chs.size > 1, copied: new Set() };
+      nav = chs.size === 1 ? { book, chapter: rows[0].chapter } : null;
+    } else {
+      $("#r-title").textContent = "검색 중…";
+      const { rows, capped } = await searchText(q);
+      if (id !== reqId) return;
+      if (!rows.length) { showMessage(`'${q}'이(가) 들어간 말씀이 없습니다.\n단어를 바꾸거나 띄어쓰기로 나눈 단어를 줄여 보세요.`); return; }
+      result = { mode: "kw", title: `'${q}' 검색 결과 ${rows.length.toLocaleString()}개` + (capped ? ` (최대 ${KW_CAP.toLocaleString()}개까지)` : ""),
+                 rows, multi: true, copied: new Set(), shown: MORE,
+                 terms: [...new Set(q.split(/\s+/).filter(Boolean).map(applyRepl))] };
+      nav = null;
+    }
+    render();
+    window.scrollTo({ top: 0 });
+    $("#q").blur();                // 다음에 입력칸을 누르면 내용이 지워지도록
+  } catch (e) {
+    if (id !== reqId) return;
+    if (e.status === 401) { await doLogout(true, e.message); return; }
+    showMessage(e.message || String(e));
+  }
+}
+function gotoChapter(step) {
+  if (!nav) return;
+  const ch = nav.chapter + step;
+  if (ch < 1 || ch > maxChapter.get(nav.book)) { toast(step > 0 ? "마지막입니다." : "첫 장입니다."); return; }
+  $("#q").value = `${bookName.get(nav.book)} ${ch}`;
+  doSearch();
+}
+
+function bindApp() {
+  const q = $("#q");
+  // 입력칸을 눌러 포커스를 줄 때 내용 전체 삭제 (이미 입력 중일 때의 클릭은 커서 이동만)
+  q.addEventListener("mousedown", () => { if (document.activeElement !== q) q.value = ""; });
+  q.addEventListener("touchstart", () => { if (document.activeElement !== q) q.value = ""; }, { passive: true });
+  q.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); doSearch(); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      if (!searchHistory.length) return; e.preventDefault();
+      histPos = Math.max(0, Math.min(searchHistory.length, histPos + (e.key === "ArrowUp" ? -1 : 1)));
+      q.value = histPos < searchHistory.length ? searchHistory[histPos] : "";
+    }
+  });
+  $("#btn-search").addEventListener("click", doSearch);
+  $("#mt-ref").addEventListener("click", () => switchTab("ref"));
+  $("#mt-kw").addEventListener("click", () => switchTab("kw"));
+  $("#btn-more").addEventListener("click", showMore);
+  $("#btn-prev").addEventListener("click", () => gotoChapter(-1));
+  $("#btn-next").addEventListener("click", () => gotoChapter(1));
+  $("#o-colon").checked = settings.colon; $("#o-verse").checked = settings.verse;
+  $("#o-colon").addEventListener("change", e => { settings.colon = e.target.checked; saveSettings(); render(); });
+  $("#o-verse").addEventListener("change", e => { settings.verse = e.target.checked; saveSettings(); });
+  const zoom = d => { settings.fs = Math.max(13, Math.min(30, settings.fs + d)); saveSettings(); applyFs(); };
+  $("#btn-fsdown").addEventListener("click", () => zoom(-1));
+  $("#btn-fsup").addEventListener("click", () => zoom(1));
+  $("#btn-copyall").addEventListener("click", async () => {
+    if (!result) return;
+    // 전체 복사: 항상 '장절 제목' + 절 번호가 붙은 본문
+    const lines = [curTitle()];
+    result.rows.forEach(r => {
+      const text = applyRepl(r.text);
+      if (result.mode === "ref") lines.push(`${result.multi ? r.chapter + ":" : ""}${r.verse} ${text}`);
+      else lines.push(`${versePrefix(r.book, r.chapter, r.verse)} ${text}`);
+    });
+    if (await copyText(lines.join("\n"))) {
+      result.rows.forEach((_, i) => result.copied.add(i)); applyCopied();
+      flashBtn($("#btn-copyall"), "복사됨 ✓"); toast(`${result.rows.length}개 구절을 복사했습니다.`);
+    }
+    else toast("복사에 실패했습니다.");
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=")) { e.preventDefault(); zoom(1); }
+    if ((e.ctrlKey || e.metaKey) && e.key === "-") { e.preventDefault(); zoom(-1); }
+  });
+}
+
+/* ═════════════════════════  로그인 / 회원가입 화면  ═════════════════════════ */
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  $("#tab-login").classList.toggle("on", m === "login");
+  $("#tab-signup").classList.toggle("on", m === "signup");
+  $("#pw2-wrap").hidden = m !== "signup"; $("#signup-note").hidden = m !== "signup";
+  $("#btn-forgot").hidden = m !== "login";
+  $("#auth-submit").textContent = m === "login" ? "로그인" : "회원가입";
+  $("#a-pw").autocomplete = m === "login" ? "current-password" : "new-password";
+  setMsg($("#auth-msg"), "");
+}
+async function afterLogin() {
+  $("#who").textContent = session.email || "";
+  try {
+    const ok = await checkApproved();
+    if (ok) { showView("app"); $("#q").focus(); }
+    else {
+      $("#pending-title").textContent = "승인 대기 중입니다";
+      $("#pending-text").textContent = "관리자가 승인하면 사용할 수 있습니다. 승인 후 '다시 확인'을 눌러 주세요.";
+      showView("pending");
+    }
+  } catch (e) {
+    if (e.status === 401) { await doLogout(true, e.message); return; }
+    $("#pending-title").textContent = "확인하지 못했습니다";
+    $("#pending-text").textContent = e.message;
+    showView("pending");
+  }
+}
+async function doLogout(silent, why) {
+  try { if (session) await authCall("/logout", { token: session.access_token }); } catch (e) {}
+  clearSession(); cache.clear(); resetTabs();
+  $("#a-pw").value = ""; $("#a-pw2").value = "";
+  showView("auth"); setMode("login");
+  setMsg($("#auth-msg"), silent && why ? why : "", silent && why ? "err" : "");
+}
+
+function bindAuth() {
+  $("#tab-login").addEventListener("click", () => setMode("login"));
+  $("#tab-signup").addEventListener("click", () => setMode("signup"));
+  $("#auth-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#a-email").value.trim(), pw = $("#a-pw").value, msg = $("#auth-msg"), btn = $("#auth-submit");
+    if (!email || !pw) { setMsg(msg, "이메일과 비밀번호를 입력해 주세요.", "err"); return; }
+    if (mode === "signup") {
+      if (pw.length < 6) { setMsg(msg, "비밀번호는 6자 이상이어야 합니다.", "err"); return; }
+      if (pw !== $("#a-pw2").value) { setMsg(msg, "비밀번호 확인이 일치하지 않습니다.", "err"); return; }
+    }
+    btn.disabled = true; setMsg(msg, mode === "login" ? "로그인 중…" : "가입 중…");
+    try {
+      if (mode === "login") {
+        saveSession(await authCall("/token?grant_type=password", { body: { email, password: pw } }));
+        if (!session.email) session.email = email;
+        await afterLogin();
+      } else {
+        const d = await authCall("/signup", { body: { email, password: pw } });
+        if (d && d.user && d.user.identities && d.user.identities.length === 0) throw new ApiError("이미 가입된 이메일입니다. 로그인해 주세요.", 400);
+        if (d && d.access_token) { saveSession(d); if (!session.email) session.email = email; await afterLogin(); }
+        else {
+          setMode("login");
+          setMsg($("#auth-msg"), "가입 요청이 접수되었습니다. 메일 인증이 필요하면 메일함의 링크를 누른 뒤 로그인하세요. 이후 관리자 승인이 완료되면 사용할 수 있습니다.", "ok");
+        }
+      }
+    } catch (err) { setMsg(msg, err.message, "err"); }
+    finally { btn.disabled = false; }
+  });
+  $("#btn-forgot").addEventListener("click", async () => {
+    const email = $("#a-email").value.trim(), msg = $("#auth-msg");
+    if (!email) { setMsg(msg, "위 칸에 이메일을 입력한 뒤 눌러 주세요.", "err"); return; }
+    try {
+      const redirect = /^https?:/.test(location.protocol) ? "?redirect_to=" + encodeURIComponent(location.origin + location.pathname) : "";
+      await authCall("/recover" + redirect, { body: { email } });
+      setMsg(msg, "비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.", "ok");
+    } catch (err) { setMsg(msg, err.message, "err"); }
+  });
+  $("#rec-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pw = $("#r-pw").value, msg = $("#rec-msg");
+    if (pw.length < 6) { setMsg(msg, "비밀번호는 6자 이상이어야 합니다.", "err"); return; }
+    if (pw !== $("#r-pw2").value) { setMsg(msg, "비밀번호 확인이 일치하지 않습니다.", "err"); return; }
+    try {
+      await authCall("/user", { method: "PUT", body: { password: pw }, token: recoveryToken });
+      clearSession(); recoveryToken = null;
+      showView("auth"); setMode("login");
+      setMsg($("#auth-msg"), "비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.", "ok");
+    } catch (err) { setMsg(msg, err.message, "err"); }
+  });
+  $("#btn-logout").addEventListener("click", () => doLogout());
+  $("#btn-logout2").addEventListener("click", () => doLogout());
+  $("#btn-recheck").addEventListener("click", afterLogin);
+}
+
+/* ═════════════════════════  시작  ═════════════════════════ */
+let recoveryToken = null;
+async function start() {
+  applyFs(); bindAuth(); bindApp(); applyTabUI();
+  if (SUPABASE_URL.includes("여기에") || SUPABASE_KEY.includes("여기에")) { showView("config"); return; }
+
+  // 비밀번호 재설정 메일 링크로 들어온 경우 (#access_token=...&type=recovery)
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    try { window.history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    showView("recover"); return;
+  }
+  if (session) { try { await getToken(); await afterLogin(); return; } catch (e) { clearSession(); } }
+  showView("auth"); setMode("login");
+}
+start();
+</script>
+</body>
+</html>
