@@ -136,6 +136,29 @@
   mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; }
   .more { text-align: center; padding: 14px; border-top: 1px solid var(--line); }
   .error-box .act { margin-top: 14px; }
+  /* 앱 자체 키보드 (모바일) */
+  .kb {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #d9dfeb;
+    padding: 8px 5px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(20,30,60,.18);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+  }
+  .kb .kr { display: flex; gap: 5px; margin-bottom: 7px; justify-content: center; }
+  .kb .kr:last-child { margin-bottom: 0; }
+  .kb .kr.pad { padding: 0 5%; }
+  .kk {
+    flex: 1 1 0; min-width: 0; height: 46px; border-radius: 8px; background: #fff; color: var(--ink);
+    box-shadow: 0 1px 0 rgba(20,30,60,.22); display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .kk:active, .kk.press { background: #c3d4ff; }
+  .kk.q { background: #e8efff; color: var(--accent); font-weight: 800; font-size: 20px; }
+  .kk.fn { background: #bfc8da; font-size: 15px; font-weight: 700; }
+  .kk.fn.on { background: var(--accent); color: #fff; }
+  .kk.go { background: var(--accent); color: #fff; font-size: 16px; font-weight: 800; }
+  .kk.w15 { flex-grow: 1.5; } .kk.w2 { flex-grow: 2; } .kk.w5 { flex-grow: 5; }
+  body.kb-open { padding-bottom: var(--kbh, 300px); }
+  body.kb-open .pwa-bar { display: none; }
+  body.kb-open .toast { bottom: calc(var(--kbh, 300px) + 14px); }
   /* 설치 안내 막대 */
   .pwa-bar {
     position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
@@ -237,6 +260,7 @@
     <div class="card search">
       <label for="q">키워드</label>
       <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 창 1:1">
+      <button class="btn ghost small" id="btn-kbmode" hidden title="앱 키보드로 입력">앱 키보드</button>
       <button class="btn" id="btn-search">검색</button>
     </div>
     <p class="hint" id="hint"></p>
@@ -262,6 +286,7 @@
     </div>
   </main>
 </div>
+<div class="kb" id="kb" hidden aria-label="앱 키보드"></div>
 <div class="pwa-bar" id="pwa-bar" hidden>
   <img src="icon-192.png" alt="">
   <div class="tx" id="pwa-text"></div>
@@ -585,7 +610,7 @@ async function searchText(query, cap = KW_CAP) {
 }
 
 /* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
-const settings = Object.assign({ colon: false, verse: false, fs: 17, tab: "ref" }, store.get("bf_settings") || {});
+const settings = Object.assign({ colon: false, verse: false, fs: 17, tab: "ref", kb: "app" }, store.get("bf_settings") || {});
 if (settings.tab !== "ref" && settings.tab !== "kw") settings.tab = "ref";
 const saveSettings = () => store.set("bf_settings", settings);
 let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
@@ -606,6 +631,7 @@ const TAB_TEXT = {
 function saveTabState() { tabs[cur] = { result, nav, history: searchHistory, histPos, q: $("#q").value }; }
 function loadTabState() {
   const s = tabs[cur]; result = s.result; nav = s.nav; searchHistory = s.history; histPos = s.histPos; $("#q").value = s.q;
+  resetComp();
 }
 function applyTabUI() {
   $("#mt-ref").classList.toggle("on", cur === "ref"); $("#mt-kw").classList.toggle("on", cur === "kw");
@@ -912,6 +938,171 @@ function bindAuth() {
   $("#btn-recheck").addEventListener("click", afterLogin);
 }
 
+/* ═════════════════════════  앱 자체 키보드 (모바일)  ═════════════════════════
+   스마트폰에서는 시스템 키보드 대신 이 키보드가 열립니다. (한글 두벌식 + 숫자 + : - , 장 절 편)
+   PC(마우스)에서는 나타나지 않습니다. */
+const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
+const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+const JUNG_COMBO = { "ㅗㅏ": "ㅘ", "ㅗㅐ": "ㅙ", "ㅗㅣ": "ㅚ", "ㅜㅓ": "ㅝ", "ㅜㅔ": "ㅞ", "ㅜㅣ": "ㅟ", "ㅡㅣ": "ㅢ" };
+const JONG_COMBO = { "ㄱㅅ": "ㄳ", "ㄴㅈ": "ㄵ", "ㄴㅎ": "ㄶ", "ㄹㄱ": "ㄺ", "ㄹㅁ": "ㄻ", "ㄹㅂ": "ㄼ", "ㄹㅅ": "ㄽ", "ㄹㅌ": "ㄾ", "ㄹㅍ": "ㄿ", "ㄹㅎ": "ㅀ", "ㅂㅅ": "ㅄ" };
+const splitOf = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [v, [k[0], k[1]]]));
+const JUNG_SPLIT = splitOf(JUNG_COMBO), JONG_SPLIT = splitOf(JONG_COMBO);
+const SHIFT_MAP = { "ㅂ": "ㅃ", "ㅈ": "ㅉ", "ㄷ": "ㄸ", "ㄱ": "ㄲ", "ㅅ": "ㅆ", "ㅐ": "ㅒ", "ㅔ": "ㅖ" };
+const isVowel = ch => JUNG.includes(ch);
+
+// 조합 중인 글자 {c:초성, v:중성, j:종성} → 글자
+function renderComp(s) {
+  if (!s) return "";
+  if (s.c && s.v) return String.fromCharCode(0xAC00 + (CHO.indexOf(s.c) * 21 + JUNG.indexOf(s.v)) * 28 + JONG.indexOf(s.j || ""));
+  return s.c || s.v || "";
+}
+let comp = null, compPos = 0, compChar = "";
+function resetComp() { comp = null; }
+function validateComp() {
+  const q = $("#q");
+  if (comp && !(q.selectionStart === q.selectionEnd && q.selectionStart === compPos + 1 && q.value[compPos] === compChar)) comp = null;
+}
+// 자모 하나를 눌렀을 때 (두벌식 조합 규칙)
+function hangulStep(st, ch) {
+  let commit = null, next;
+  if (isVowel(ch)) {
+    if (!st) next = { c: null, v: ch, j: null };
+    else if (st.c && st.v && st.j) {                 // 받침 + 모음 → 받침(또는 겹받침의 뒷부분)이 다음 글자의 초성이 됨
+      let keep = null, move = st.j;
+      if (JONG_SPLIT[st.j]) [keep, move] = JONG_SPLIT[st.j];
+      commit = renderComp({ c: st.c, v: st.v, j: keep });
+      next = { c: move, v: ch, j: null };
+    } else if (st.v) {                               // 모음 + 모음 (ㅗ+ㅏ=ㅘ 등)
+      const combo = JUNG_COMBO[st.v + ch];
+      if (combo) next = { ...st, v: combo }; else { commit = renderComp(st); next = { c: null, v: ch, j: null }; }
+    } else next = { ...st, v: ch };                  // 초성만 있을 때
+  } else {
+    if (!st) next = { c: ch, v: null, j: null };
+    else if (st.c && st.v && !st.j) {
+      if (JONG.includes(ch)) next = { ...st, j: ch }; else { commit = renderComp(st); next = { c: ch, v: null, j: null }; }
+    } else if (st.c && st.v && st.j) {
+      const combo = JONG_COMBO[st.j + ch];
+      if (combo) next = { ...st, j: combo }; else { commit = renderComp(st); next = { c: ch, v: null, j: null }; }
+    } else { commit = renderComp(st); next = { c: ch, v: null, j: null }; }
+  }
+  return { commit, next };
+}
+function setValue(q, value, caret) { q.value = value; q.setSelectionRange(caret, caret); }
+function kbJamo(ch) {
+  const q = $("#q"); validateComp();
+  if (q.selectionStart !== q.selectionEnd) {         // 선택 영역이 있으면 지우고 시작
+    const s = q.selectionStart; setValue(q, q.value.slice(0, s) + q.value.slice(q.selectionEnd), s); comp = null;
+  }
+  const { commit, next } = hangulStep(comp, ch), v = q.value;
+  if (comp) {
+    if (commit !== null) {
+      const pos = compPos + 1;
+      setValue(q, v.slice(0, compPos) + commit + renderComp(next) + v.slice(compPos + 1), pos + 1); compPos = pos;
+    } else setValue(q, v.slice(0, compPos) + renderComp(next) + v.slice(compPos + 1), compPos + 1);
+  } else {
+    const s = q.selectionStart; compPos = s;
+    setValue(q, v.slice(0, s) + renderComp(next) + v.slice(s), s + 1);
+  }
+  comp = next; compChar = renderComp(next);
+}
+function kbText(str) {                               // 숫자·기호·공백·장/절/편 : 조합 확정 후 그대로 입력
+  const q = $("#q"); comp = null;
+  const s = q.selectionStart, e = q.selectionEnd;
+  setValue(q, q.value.slice(0, s) + str + q.value.slice(e), s + str.length);
+}
+function kbBackspace() {
+  const q = $("#q"); validateComp();
+  if (comp) {                                        // 조합 중인 글자는 한 단계씩 되돌림 (닭 → 달 → 다 → ㄷ → 없음)
+    let n = { ...comp };
+    if (n.j) n.j = JONG_SPLIT[n.j] ? JONG_SPLIT[n.j][0] : null;
+    else if (n.v) n.v = JUNG_SPLIT[n.v] ? JUNG_SPLIT[n.v][0] : null;
+    else n = null;
+    if (n && !n.c && !n.v) n = null;
+    const v = q.value;
+    if (n) { setValue(q, v.slice(0, compPos) + renderComp(n) + v.slice(compPos + 1), compPos + 1); comp = n; compChar = renderComp(n); }
+    else { setValue(q, v.slice(0, compPos) + v.slice(compPos + 1), compPos); comp = null; }
+    return;
+  }
+  const s = q.selectionStart, e = q.selectionEnd, v = q.value;
+  if (s !== e) setValue(q, v.slice(0, s) + v.slice(e), s);
+  else if (s > 0) { const cp = Array.from(v.slice(0, s)).pop().length; setValue(q, v.slice(0, s - cp) + v.slice(s), s - cp); }
+}
+
+let shiftOn = false, kbBuilt = false;
+const mqTouch = window.matchMedia ? matchMedia("(hover: none) and (pointer: coarse)") : { matches: false };
+const kbCapable = () => mqTouch.matches;
+const appKbWanted = () => kbCapable() && settings.kb !== "system" && !$("#view-app").hidden;
+const KB_ROWS = [
+  { cls: "", keys: [[":", "q"], ["-", "q"], [",", "q"], ["~", "q"], ["장", "q"], ["절", "q"], ["편", "q"]] },
+  { cls: "", keys: "1234567890".split("").map(d => [d, ""]) },
+  { cls: "", keys: "ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ".split("").map(d => [d, "j"]) },
+  { cls: "pad", keys: "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ".split("").map(d => [d, "j"]) },
+  { cls: "", keys: [["⇧", "fn w15 shift"], ..."ㅋㅌㅊㅍㅠㅜㅡ".split("").map(d => [d, "j"]), ["⌫", "fn w15 back"]] },
+  { cls: "", keys: [["⌄", "fn"], ["기본", "fn w15 sys"], ["띄어쓰기", "w5 space"], ["검색", "go w2 enter"]] },
+];
+function kbRefreshShift() {
+  $("#kb").querySelectorAll(".kk[data-j]").forEach(k => { const j = k.dataset.j; k.textContent = shiftOn && SHIFT_MAP[j] ? SHIFT_MAP[j] : j; });
+  const s = $("#kb .shift"); if (s) s.classList.toggle("on", shiftOn);
+}
+function kbPress(el) {
+  const j = el.dataset.j, t = el.dataset.t;
+  if (j) { kbJamo(shiftOn && SHIFT_MAP[j] ? SHIFT_MAP[j] : j); if (shiftOn) { shiftOn = false; kbRefreshShift(); } }
+  else if (t !== undefined) kbText(t);
+  else if (el.classList.contains("shift")) { shiftOn = !shiftOn; kbRefreshShift(); }
+  else if (el.classList.contains("back")) kbBackspace();
+  else if (el.classList.contains("space")) kbText(" ");
+  else if (el.classList.contains("enter")) { hideKb(); doSearch(); }
+  else if (el.classList.contains("sys")) { settings.kb = "system"; saveSettings(); applyKbMode(); $("#q").focus(); }
+  else if (el.dataset.k === "⌄") { hideKb(); $("#q").blur(); }
+}
+function buildKb() {
+  if (kbBuilt) return; kbBuilt = true;
+  const kb = $("#kb");
+  KB_ROWS.forEach(row => {
+    const r = document.createElement("div"); r.className = "kr " + row.cls;
+    row.keys.forEach(([label, cls]) => {
+      const k = document.createElement("div"); k.className = "kk " + cls.replace(/\bj\b/, "").trim(); k.setAttribute("role", "button");
+      k.textContent = label;
+      if (cls === "j") k.dataset.j = label;
+      else if (!cls.includes("fn") && !cls.includes("go") && !cls.includes("space")) k.dataset.t = label;
+      k.dataset.k = label;
+      r.appendChild(k);
+    });
+    kb.appendChild(r);
+  });
+  let timer = null, rep = null;
+  const stop = () => { clearTimeout(timer); clearInterval(rep); timer = rep = null; document.querySelectorAll(".kk.press").forEach(x => x.classList.remove("press")); };
+  kb.addEventListener("pointerdown", e => {
+    const el = e.target.closest(".kk"); if (!el) return;
+    e.preventDefault();                                  // 입력칸의 포커스를 빼앗지 않음
+    el.classList.add("press"); kbPress(el);
+    if (el.classList.contains("back")) { timer = setTimeout(() => { rep = setInterval(() => kbBackspace(), 65); }, 420); }   // 꾹 누르면 계속 지움
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => kb.addEventListener(ev, stop));
+  ["mousedown", "touchstart"].forEach(ev => kb.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  kb.addEventListener("contextmenu", e => e.preventDefault());
+}
+function showKb() {
+  buildKb(); const kb = $("#kb"); kb.hidden = false;
+  document.body.style.setProperty("--kbh", kb.offsetHeight + "px"); document.body.classList.add("kb-open");
+}
+function hideKb() { $("#kb").hidden = true; document.body.classList.remove("kb-open"); shiftOn = false; if (kbBuilt) kbRefreshShift(); }
+function applyKbMode() {
+  const app = kbCapable() && settings.kb !== "system";
+  $("#q").inputMode = app ? "none" : "text";           // none = 시스템 키보드를 띄우지 않음
+  $("#btn-kbmode").hidden = !(kbCapable() && settings.kb === "system");
+  if (!app) hideKb();
+}
+function initKb() {
+  const q = $("#q");
+  applyKbMode();
+  q.addEventListener("focus", () => { resetComp(); if (appKbWanted()) showKb(); });
+  q.addEventListener("blur", hideKb);
+  $("#btn-kbmode").addEventListener("click", () => { settings.kb = "app"; saveSettings(); applyKbMode(); q.focus(); });
+  if (mqTouch.addEventListener) mqTouch.addEventListener("change", applyKbMode);
+}
+
 /* ═════════════════════════  PWA (앱 설치)  ═════════════════════════ */
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 let installEvent = null;
@@ -950,7 +1141,7 @@ function initPwa() {
 /* ═════════════════════════  시작  ═════════════════════════ */
 let recoveryToken = null;
 async function start() {
-  applyFs(); bindAuth(); bindApp(); applyTabUI(); initPwa();
+  applyFs(); bindAuth(); bindApp(); applyTabUI(); initKb(); initPwa();
   if (SUPABASE_URL.includes("여기에") || SUPABASE_KEY.includes("여기에")) { showView("config"); return; }
 
   // 비밀번호 재설정 메일 링크로 들어온 경우 (#access_token=...&type=recovery)
