@@ -1,0 +1,48 @@
+/* 개역개정 성경찾기 - 서비스 워커
+   - 앱 화면(HTML/아이콘)만 보관해서 설치/오프라인 실행을 지원합니다.
+   - Supabase(로그인·말씀 데이터) 같은 외부 요청은 절대 가로채거나 저장하지 않습니다.
+   - 화면 코드를 고쳐 다시 배포하면, 다음 접속 때 새 버전이 자동으로 반영됩니다. (아래 VERSION 은 바꾸지 않아도 됨) */
+const VERSION = "v1";
+const CACHE = "bible-finder-" + VERSION;
+const SHELL = ["./", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("bible-finder-") && k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;   // 외부(Supabase 등)는 손대지 않음
+
+  // 화면(HTML): 네트워크 우선 → 실패(오프라인)하면 저장해 둔 화면
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./", copy)); }
+          return res;
+        })
+        .catch(() => caches.match("./").then(r => r || Response.error()))
+    );
+    return;
+  }
+
+  // 아이콘·매니페스트 등 정적 파일: 저장본을 먼저 쓰고 뒤에서 갱신
+  e.respondWith(
+    caches.match(req).then(cached => {
+      const fresh = fetch(req).then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => cached);
+      return cached || fresh;
+    })
+  );
+});

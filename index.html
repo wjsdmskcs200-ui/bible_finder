@@ -2,10 +2,20 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <title>개역개정 성경찾기 (순복음 Ver)</title>
+<!-- PWA: 홈 화면에 앱으로 설치 -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6bff">
+<meta name="application-name" content="성경찾기">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="성경찾기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
     --bg: #f3f6fb;
@@ -126,6 +136,17 @@
   mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; }
   .more { text-align: center; padding: 14px; border-top: 1px solid var(--line); }
   .error-box .act { margin-top: 14px; }
+  /* 설치 안내 막대 */
+  .pwa-bar {
+    position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
+    max-width: 520px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(20,30,60,.18); padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .pwa-bar img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+  .pwa-bar .tx { flex: 1; font-size: 13.5px; line-height: 1.4; }
+  .pwa-bar .tx b { display: block; font-size: 14.5px; }
+  .pwa-bar .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 6px; }
+  @supports (padding: max(0px)) { .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
   .tools { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
   .tools .sp { flex: 1; }
 
@@ -240,6 +261,12 @@
       <button class="btn ghost small" id="btn-fsup" aria-label="글자 크게">A+</button>
     </div>
   </main>
+</div>
+<div class="pwa-bar" id="pwa-bar" hidden>
+  <img src="icon-192.png" alt="">
+  <div class="tx" id="pwa-text"></div>
+  <button class="btn small" id="pwa-install" hidden>설치</button>
+  <button class="x" id="pwa-close" aria-label="닫기">×</button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -885,10 +912,45 @@ function bindAuth() {
   $("#btn-recheck").addEventListener("click", afterLogin);
 }
 
+/* ═════════════════════════  PWA (앱 설치)  ═════════════════════════ */
+const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+let installEvent = null;
+function showPwaBar(kind) {
+  if (isStandalone() || store.get("bf_pwa_closed")) return;
+  const tx = $("#pwa-text");
+  if (kind === "install") {
+    tx.innerHTML = "<b>앱으로 설치할 수 있어요</b>홈 화면에 추가하면 앱처럼 바로 열 수 있습니다.";
+    $("#pwa-install").hidden = false;
+  } else {
+    tx.innerHTML = "<b>홈 화면에 추가하세요</b>Safari 아래의 공유 버튼 ⬆︎ → ‘홈 화면에 추가’를 누르세요.";
+    $("#pwa-install").hidden = true;
+  }
+  $("#pwa-bar").hidden = false;
+}
+function initPwa() {
+  $("#pwa-close").addEventListener("click", () => { $("#pwa-bar").hidden = true; store.set("bf_pwa_closed", true); });
+  $("#pwa-install").addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    try { await installEvent.userChoice; } catch (e) {}
+    installEvent = null; $("#pwa-bar").hidden = true;
+  });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; showPwaBar("install"); });
+  window.addEventListener("appinstalled", () => { $("#pwa-bar").hidden = true; toast("앱이 설치되었습니다."); });
+  const ua = navigator.userAgent;
+  const iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|KAKAOTALK|NAVER/.test(ua);
+  if (iOS && safari) setTimeout(() => showPwaBar("ios"), 1500);
+  // 서비스 워커 등록 (https 또는 localhost 에서만 동작)
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+}
+
 /* ═════════════════════════  시작  ═════════════════════════ */
 let recoveryToken = null;
 async function start() {
-  applyFs(); bindAuth(); bindApp(); applyTabUI();
+  applyFs(); bindAuth(); bindApp(); applyTabUI(); initPwa();
   if (SUPABASE_URL.includes("여기에") || SUPABASE_KEY.includes("여기에")) { showView("config"); return; }
 
   // 비밀번호 재설정 메일 링크로 들어온 경우 (#access_token=...&type=recovery)
