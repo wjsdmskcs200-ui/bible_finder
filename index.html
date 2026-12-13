@@ -967,7 +967,8 @@ function bindApp() {
     const lines = [curTitle()];
     result.rows.forEach(r => {
       const text = applyRepl(r.text);
-      if (result.mode === "ref") lines.push(`${result.multi ? r.chapter + ":" : ""}${r.verse} ${text}`);
+      if (result.mode === "ref" && settings.colon && result.rows.length === 1) lines.push(text);   // '1:1 형식' + 한 절뿐이면 앞의 절 번호 생략
+      else if (result.mode === "ref") lines.push(`${result.multi ? r.chapter + ":" : ""}${r.verse} ${text}`);
       else lines.push(`${versePrefix(r.book, r.chapter, r.verse)} ${text}`);
     });
     if (await copyText(lines.join("\n"))) {
