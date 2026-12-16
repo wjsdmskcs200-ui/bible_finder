@@ -9,7 +9,14 @@
 /index.html
   Cache-Control: no-cache
 
+/bible.ver
+  Cache-Control: no-cache
+
+/bible.json
+  Cache-Control: no-cache
+
 /*
+  X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
