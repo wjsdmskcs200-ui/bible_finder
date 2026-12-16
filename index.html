@@ -528,7 +528,8 @@ async function refreshData(why) {   // 새로 받아 교체 (실패해도 기존
 }
 async function checkUpdate() {      // 백그라운드: 새 버전이 있으면 자동 업데이트 (오프라인이면 조용히 건너뜀)
   try {
-    const r = await fetch(VER_URL, { cache: "no-store" });
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 6000);   // 응답이 없으면 6초 뒤 포기
+    const r = await fetch(VER_URL, { cache: "no-store", signal: ac.signal }).finally(() => clearTimeout(timer));
     if (!r.ok) return;
     const ver = (await r.text()).trim();
     if (ver && ver.length < 64 && ver !== data.ver) await refreshData("말씀 데이터를 최신으로 업데이트했습니다.");
