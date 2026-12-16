@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <title>개역개정 성경찾기 (순복음 Ver)</title>
@@ -223,10 +222,64 @@
 <body>
 <div class="wrap">
 
+  <div class="topbar" id="topbar" hidden>
+    <span class="who" id="who"></span>
+    <button class="btn ghost small" id="btn-logout">로그아웃</button>
+  </div>
+
   <h1>개역개정 성경찾기 <span>(순복음 Ver)</span></h1>
 
+  <!-- 설정 필요 -->
+  <section class="card auth center" id="view-config" hidden>
+    <div class="big-icon">⚙️</div>
+    <h3 style="margin:0 0 8px">설정이 필요합니다</h3>
+    <p class="note">파일 안의 <b>SUPABASE_URL</b> 과 <b>SUPABASE_KEY</b> 를<br>본인의 Supabase 값으로 바꿔 주세요.</p>
+  </section>
+
+  <!-- 로그인 / 회원가입 -->
+  <section class="card auth" id="view-auth" hidden>
+    <div class="tabs">
+      <button type="button" id="tab-login" class="on">로그인</button>
+      <button type="button" id="tab-signup">회원가입</button>
+    </div>
+    <form id="auth-form" novalidate>
+      <label class="field"><span>이메일</span>
+        <input type="email" id="a-email" autocomplete="email" inputmode="email" placeholder="name@example.com"></label>
+      <label class="field"><span>비밀번호</span>
+        <input type="password" id="a-pw" autocomplete="current-password" placeholder="6자 이상"></label>
+      <label class="field" id="pw2-wrap" hidden><span>비밀번호 확인</span>
+        <input type="password" id="a-pw2" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력"></label>
+      <button class="btn full" id="auth-submit" type="submit">로그인</button>
+      <p class="msg" id="auth-msg" role="status"></p>
+      <div class="center"><button type="button" class="linkbtn" id="btn-forgot">비밀번호를 잊으셨나요?</button></div>
+    </form>
+    <p class="note center" id="signup-note" hidden style="margin:10px 0 0">가입 후 <b>관리자 승인</b>이 되어야 말씀을 볼 수 있습니다.</p>
+  </section>
+
+  <!-- 비밀번호 재설정 -->
+  <section class="card auth" id="view-recover" hidden>
+    <h3 style="margin:0 0 14px">새 비밀번호 설정</h3>
+    <form id="rec-form" novalidate>
+      <label class="field"><span>새 비밀번호</span><input type="password" id="r-pw" autocomplete="new-password" placeholder="6자 이상"></label>
+      <label class="field"><span>새 비밀번호 확인</span><input type="password" id="r-pw2" autocomplete="new-password"></label>
+      <button class="btn full" type="submit">비밀번호 변경</button>
+      <p class="msg" id="rec-msg" role="status"></p>
+    </form>
+  </section>
+
+  <!-- 승인 대기 -->
+  <section class="card auth center" id="view-pending" hidden>
+    <div class="big-icon">⏳</div>
+    <h3 style="margin:0 0 8px" id="pending-title">승인 대기 중입니다</h3>
+    <p class="note" id="pending-text">관리자가 승인하면 사용할 수 있습니다.</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+      <button class="btn" id="btn-recheck">다시 확인</button>
+      <button class="btn ghost" id="btn-logout2">로그아웃</button>
+    </div>
+  </section>
+
   <!-- 본 화면 -->
-  <main id="view-app">
+  <main id="view-app" hidden>
     <div class="maintabs" role="tablist">
       <button type="button" id="mt-ref" class="on" role="tab">성경장절 찾기</button>
       <button type="button" id="mt-kw" role="tab">성경내용찾기</button>
@@ -292,9 +345,14 @@
 <script>
 "use strict";
 /* ════════════════════════════  [설정]  ════════════════════════════
-   말씀 데이터는 이 폴더의 bible.json 에서 한 번 내려받아 기기에 저장해 두고 사용합니다. (로그인·서버 설정 없음)
+   Supabase 대시보드 > Project Settings > API 에서 복사해 붙여넣으세요.
+   - SUPABASE_URL : Project URL
+   - SUPABASE_KEY : anon public key (또는 publishable key)   ※ service_role(secret) 키는 절대 넣지 마세요.
    ═══════════════════════════════════════════════════════════════════ */
-const DATA_URL = "bible.json", VER_URL = "bible.ver";
+const SUPABASE_URL = "https://qqmebndptbrvlzlkklxn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OPDTpDVMK7xwzLcArD7xNw_lWpkXl6x";
+const BIBLE_TABLE = "biblefind";
+const MEMBER_TABLE = "bible_members";
 
 /* ── 단어 치환 (자동 적용) ── 줄을 추가하면 치환 단어를 늘릴 수 있습니다. */
 const REPLACEMENTS = [["세례", "침례"], ["여호와", "야훼"]];
@@ -383,7 +441,113 @@ function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
 }
+const VIEWS = ["config", "auth", "recover", "pending", "app"];
+function showView(name) {
+  VIEWS.forEach(v => { $("#view-" + v).hidden = v !== name; });
+  $("#topbar").hidden = !(name === "app" || name === "pending");
+}
+function setMsg(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
+
+/* ═════════════════════════  Supabase 인증 (REST)  ═════════════════════════ */
+const API = SUPABASE_URL.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 class ApiError extends Error { constructor(m, status) { super(m); this.status = status; } }
+
+function koError(raw) {
+  const m = String(raw || "");
+  const map = [
+    [/invalid login credentials/i, "이메일 또는 비밀번호가 올바르지 않습니다."],
+    [/email not confirmed/i, "이메일 인증이 아직 완료되지 않았습니다. 메일함의 인증 링크를 눌러 주세요."],
+    [/already registered|already been registered/i, "이미 가입된 이메일입니다. 로그인해 주세요."],
+    [/password should be at least|weak password/i, "비밀번호가 너무 짧거나 약합니다. 6자 이상으로 입력해 주세요."],
+    [/rate limit|too many|security purposes/i, "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."],
+    [/signups? not allowed|signup is disabled/i, "현재 회원가입이 막혀 있습니다."],
+    [/invalid email|unable to validate email|valid email/i, "이메일 형식을 확인해 주세요."],
+    [/same password/i, "이전과 다른 비밀번호를 입력해 주세요."],
+  ];
+  for (const [re, ko] of map) if (re.test(m)) return ko;
+  return m || "알 수 없는 오류가 발생했습니다.";
+}
+
+const sig = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;   // 응답이 없을 때 오래 붙잡히지 않도록
+async function authCall(path, { method = "POST", body, token } = {}) {
+  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  let res;
+  try {
+    res = await fetch(API + "/auth/v1" + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: sig(15000) });
+  } catch (e) {
+    throw new ApiError("서버에 연결할 수 없습니다. 인터넷 연결과 SUPABASE_URL 을 확인해 주세요.", 0);
+  }
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new ApiError(koError((data && (data.error_description || data.msg || data.message || data.error)) || ("HTTP " + res.status)), res.status);
+  return data;
+}
+
+let session = store.get("bf_session");   // {access_token, refresh_token, expires_at, email}
+function saveSession(d) {
+  if (!d || !d.access_token) return null;
+  session = {
+    access_token: d.access_token, refresh_token: d.refresh_token,
+    expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600),
+    email: (d.user && d.user.email) || (session && session.email) || "",
+  };
+  store.set("bf_session", session);
+  return session;
+}
+function clearSession() { session = null; store.del("bf_session"); }
+
+let refreshing = null;
+async function refreshSession() {
+  if (!session || !session.refresh_token) throw new ApiError("로그인이 필요합니다.", 401);
+  if (!refreshing) {
+    refreshing = authCall("/token?grant_type=refresh_token", { body: { refresh_token: session.refresh_token } })
+      .then(d => { saveSession(d); })
+      .catch(e => { if (e.status && e.status < 500) clearSession(); throw e; })
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+async function getToken() {
+  if (!session) throw new ApiError("로그인이 필요합니다.", 401);
+  if (session.expires_at - 60 < Date.now() / 1000) await refreshSession();
+  return session.access_token;
+}
+
+/* ═════════════════════════  데이터 조회 (REST)  ═════════════════════════ */
+async function restRes(pathQuery, extra = {}, retry = true) {
+  const token = await getToken();
+  let res;
+  try {
+    res = await fetch(API + "/rest/v1/" + pathQuery, {
+      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token, Accept: "application/json", ...extra }, signal: sig(30000),
+    });
+  } catch (e) {
+    throw new ApiError("서버에 연결할 수 없습니다.\n인터넷 연결과 SUPABASE_URL 을 확인해 주세요.", 0);
+  }
+  if (res.status === 401 && retry) { await refreshSession(); return restRes(pathQuery, extra, false); }
+  if (!res.ok) {
+    let d = null; try { d = await res.json(); } catch (e) {}
+    const code = d && d.code;
+    if (res.status === 404 || code === "PGRST205" || code === "42P01")
+      throw new ApiError("테이블을 찾을 수 없습니다.\nSUPABASE_URL 과 테이블 이름, 그리고 setup_auth.sql 실행 여부를 확인해 주세요.", res.status);
+    if (res.status === 401) throw new ApiError("로그인이 만료되었습니다. 다시 로그인해 주세요.", 401);
+    throw new ApiError("Supabase 오류 (HTTP " + res.status + ")", res.status);
+  }
+  return res;
+}
+const rest = async pathQuery => (await restRes(pathQuery)).json();
+async function restAll(query) {            // 1000행씩 이어서 모두 가져오기
+  const out = []; const PAGE = 1000;
+  for (let off = 0; ; off += PAGE) {
+    const rows = await rest(`${query}&limit=${PAGE}&offset=${off}`);
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+async function checkApproved() {            // true / false
+  const rows = await rest(`${MEMBER_TABLE}?select=approved`);
+  return rows.length > 0 && rows[0].approved === true;
+}
 
 /* ═════════════════════════  성경 구절 해석  ═════════════════════════ */
 const bookName = new Map(BOOKS.map(b => [b[0], b[1]]));
@@ -454,11 +618,12 @@ function parseRest(book, rest) {
 }
 
 /* ═════════════════════════  말씀 데이터: 기기에 저장해서 사용  ═════════════════════════
-   말씀 전체(31,101절)를 처음 한 번만 bible.json 에서 내려받아 기기(IndexedDB)에 저장합니다.
-   - 한 번 저장되면 인터넷이 없어도 언제든 앱을 열어 검색할 수 있습니다.
-   - 인터넷이 될 때 앱을 열면 bible.ver(작은 파일)로 새 버전이 있는지 확인해서 달라졌으면 자동으로 다시 받습니다.
-   - "다시 받기" 버튼으로 언제든 직접 새로 받을 수 있습니다. */
+   로그인 후 말씀 전체를 한 번 내려받아 기기(IndexedDB)에 저장하고, 이후 검색은 서버 없이 기기에서 처리합니다.
+   - 처음 한 번만 내려받고, 다음부터는 저장된 데이터를 즉시 사용합니다.
+   - 앱을 열 때 서버의 구절 수를 확인해서 달라졌으면 자동으로 다시 받고, 14일이 지나도 다시 받습니다.
+   - "다시 받기" 버튼으로 언제든 직접 새로 받을 수 있습니다. 로그아웃하면 기기에 저장된 말씀도 지웁니다. */
 const LOCAL_DB = "bible-finder-data", LOCAL_STORE = "kv", LOCAL_KEY = "verses-v1";
+const STALE_MS = 14 * 24 * 3600 * 1000;
 const idb = {
   open() {
     return new Promise((res, rej) => {
@@ -482,13 +647,12 @@ const idb = {
   set(k, v) { return this.run("readwrite", s => s.put(v, k)); },
   del(k) { return this.run("readwrite", s => s.delete(k)); },
 };
-let data = null;                 // {rows:[{b,c,v,t}], ver, savedAt}
+let data = null;                 // {rows:[{b,c,v,t}], savedAt}
 const chapterIdx = new Map();    // "책:장" -> [{verse, text}]
 let dataPromise = null, dlWaiting = false;
 const cache = new Map();         // (예전 코드 호환용)
 
 function setStatus(text) { const el = $("#data-status"); if (el) el.textContent = text; }
-function savedStatus() { return `말씀 ${data.rows.length.toLocaleString()}절이 이 기기에 저장되어 있습니다`; }
 function setData(d) {
   data = d; chapterIdx.clear();
   for (const r of d.rows) {
@@ -496,44 +660,62 @@ function setData(d) {
     if (!a) chapterIdx.set(k, a = []);
     a.push({ verse: r.v, text: r.t });
   }
-  setStatus(savedStatus());
+  setStatus(`말씀 ${d.rows.length.toLocaleString()}절이 이 기기에 저장되어 있습니다`);
 }
-const NO_NET_MSG = "인터넷에 연결되어 있지 않아 말씀을 불러올 수 없습니다.\n처음 한 번은 인터넷이 필요합니다. 연결 후 다시 시도해 주세요.";
+async function restCount() {      // 서버에 있는 구절 수 (읽을 수 없으면 null)
+  const res = await restRes(`${BIBLE_TABLE}?select=book_no&limit=1`, { Prefer: "count=exact" });
+  const m = (res.headers.get("Content-Range") || "").match(/\/(\d+)$/);
+  return m ? +m[1] : null;
+}
+const NO_DATA_MSG = "말씀 데이터를 읽어 오지 못했습니다.\n관리자 승인 여부와 biblefind 읽기 정책(setup_auth.sql)을 확인해 주세요.";
 async function downloadData() {
-  const msg = "말씀 내려받는 중… (처음 한 번만 받습니다)";
-  setStatus(msg); if (dlWaiting) $("#r-title").textContent = msg;
-  let res;
-  try { res = await fetch(DATA_URL, { cache: "no-cache" }); } catch (e) { throw new ApiError(NO_NET_MSG, 0); }
-  if (!res.ok) throw new ApiError(`말씀 데이터(bible.json)를 불러오지 못했습니다. (HTTP ${res.status})\n배포한 폴더에 bible.json 이 있는지 확인해 주세요.`, res.status);
-  let j; try { j = await res.json(); } catch (e) { throw new ApiError("말씀 데이터를 읽지 못했습니다. 다시 시도해 주세요.", 0); }
-  if (!j || !Array.isArray(j.rows) || j.rows.length < 1000) throw new ApiError("말씀 데이터가 올바르지 않습니다.", 0);
-  return { ver: j.ver || "", savedAt: Date.now(), rows: j.rows.map(a => ({ b: a[0], c: a[1], v: a[2], t: a[3] })) };
+  const PAGE = 1000, Q = `${BIBLE_TABLE}?select=book_no,chapter,verse,text&order=book_no.asc,chapter.asc,verse.asc`;
+  const progress = txt => { setStatus(txt); if (dlWaiting) $("#r-title").textContent = txt; };
+  let total = null;
+  try { total = await restCount(); } catch (e) { if (e.status === 401 || e.status === 0) throw e; }
+  let rowsRaw = [];
+  if (total === 0) throw new ApiError(NO_DATA_MSG, 0);
+  if (total) {                     // 구절 수를 알면 4개씩 동시에 받음
+    const pages = Math.ceil(total / PAGE), parts = new Array(pages); let next = 0, done = 0;
+    const worker = async () => {
+      while (next < pages) {
+        const pg = next++; parts[pg] = await rest(`${Q}&limit=${PAGE}&offset=${pg * PAGE}`);
+        progress(`말씀 내려받는 중… ${Math.round(++done / pages * 100)}%  (처음 한 번만 받습니다)`);
+      }
+    };
+    progress("말씀 내려받는 중… 0%  (처음 한 번만 받습니다)");
+    await Promise.all(Array.from({ length: Math.min(4, pages) }, worker));
+    rowsRaw = parts.flat();
+  } else {                         // 구절 수를 알 수 없으면 차례로 받음
+    for (let off = 0; ; off += PAGE) {
+      const rows = await rest(`${Q}&limit=${PAGE}&offset=${off}`);
+      rowsRaw.push(...rows); progress(`말씀 내려받는 중… ${rowsRaw.length.toLocaleString()}절`);
+      if (rows.length < PAGE) break;
+    }
+  }
+  if (!rowsRaw.length) throw new ApiError(NO_DATA_MSG, 0);
+  return { rows: rowsRaw.map(r => ({ b: r.book_no, c: r.chapter, v: r.verse, t: r.text })), savedAt: Date.now() };
 }
 async function saveLocal(d) {
-  try {
-    await idb.set(LOCAL_KEY, { ver: d.ver, savedAt: d.savedAt, rows: d.rows.map(r => [r.b, r.c, r.v, r.t]) });
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // 브라우저가 임의로 지우지 않도록 요청
-  } catch (e) {}
+  try { await idb.set(LOCAL_KEY, { savedAt: d.savedAt, rows: d.rows.map(r => [r.b, r.c, r.v, r.t]) }); } catch (e) {}
 }
 async function loadLocal() {
   try {
     const s = await idb.get(LOCAL_KEY);
-    if (s && Array.isArray(s.rows) && s.rows.length > 1000) return { ver: s.ver || "", savedAt: s.savedAt || 0, rows: s.rows.map(a => ({ b: a[0], c: a[1], v: a[2], t: a[3] })) };
+    if (s && Array.isArray(s.rows) && s.rows.length > 1000) return { savedAt: s.savedAt || 0, rows: s.rows.map(a => ({ b: a[0], c: a[1], v: a[2], t: a[3] })) };
   } catch (e) {}
   return null;
 }
-async function refreshData(why) {   // 새로 받아 교체 (실패해도 기존 데이터는 그대로)
+async function refreshData(why) {   // 서버에서 새로 받아 교체 (실패해도 기존 데이터는 그대로)
   const d = await downloadData(); setData(d); await saveLocal(d);
   if (why) toast(why);
 }
-async function checkUpdate() {      // 백그라운드: 새 버전이 있으면 자동 업데이트 (오프라인이면 조용히 건너뜀)
+async function checkUpdate() {      // 백그라운드: 서버 구절 수/저장 날짜 확인
   try {
-    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 6000);   // 응답이 없으면 6초 뒤 포기
-    const r = await fetch(VER_URL, { cache: "no-store", signal: ac.signal }).finally(() => clearTimeout(timer));
-    if (!r.ok) return;
-    const ver = (await r.text()).trim();
-    if (ver && ver.length < 64 && ver !== data.ver) await refreshData("말씀 데이터를 최신으로 업데이트했습니다.");
-  } catch (e) { if (data) setStatus(savedStatus()); }
+    const total = await restCount();
+    const stale = Date.now() - (data.savedAt || 0) > STALE_MS;
+    if ((total && total !== data.rows.length) || stale) await refreshData("말씀 데이터를 최신으로 업데이트했습니다.");
+  } catch (e) { setStatus(`말씀 ${data.rows.length.toLocaleString()}절 저장됨 (서버에 연결하지 못해 확인은 건너뜁니다)`); }
 }
 function ensureData() {
   if (data) return Promise.resolve(data);
@@ -546,10 +728,14 @@ function ensureData() {
   }
   return dataPromise;
 }
-async function waitData() {         // 검색 중에 아직 받는 중이면 안내를 제목에 표시
+async function waitData() {         // 검색 중에 아직 받는 중이면 진행률을 제목에 표시
   if (data) return;
   dlWaiting = true;
   try { await ensureData(); } finally { dlWaiting = false; }
+}
+function clearLocalData() {
+  data = null; dataPromise = null; chapterIdx.clear(); setStatus("");
+  idb.del(LOCAL_KEY).catch(() => {});
 }
 
 /* ── 구절 가져오기 (기기에 저장된 말씀에서) ── */
@@ -773,6 +959,7 @@ async function doSearch() {
     blurKeepText();                // 다음에 입력칸을 누르면 내용이 지워지도록
   } catch (e) {
     if (id !== reqId) return;
+    if (e.status === 401) { await doLogout(true, e.message); return; }
     showMessage(e.message || String(e));
   }
 }
@@ -812,8 +999,8 @@ function bindApp() {
   $("#btn-sync").addEventListener("click", async () => {
     const b = $("#btn-sync"); b.disabled = true;
     try { await refreshData("말씀 데이터를 새로 받았습니다."); }
-    catch (e) { toast("받지 못했습니다. 인터넷 연결을 확인해 주세요."); }
-    finally { b.disabled = false; if (data) setStatus(savedStatus()); }
+    catch (e) { if (e.status === 401) { await doLogout(true, e.message); return; } toast("받지 못했습니다. 인터넷 연결을 확인해 주세요."); }
+    finally { b.disabled = false; if (data) setStatus(`말씀 ${data.rows.length.toLocaleString()}절이 이 기기에 저장되어 있습니다`); }
   });
   $("#btn-prev").addEventListener("click", () => gotoChapter(-1));
   $("#btn-next").addEventListener("click", () => gotoChapter(1));
@@ -847,6 +1034,103 @@ function bindApp() {
     if ((e.ctrlKey || e.metaKey) && (e.key === "+" || e.key === "=")) { e.preventDefault(); zoom(1); }
     if ((e.ctrlKey || e.metaKey) && e.key === "-") { e.preventDefault(); zoom(-1); }
   });
+}
+
+/* ═════════════════════════  로그인 / 회원가입 화면  ═════════════════════════ */
+let mode = "login";
+function setMode(m) {
+  mode = m;
+  $("#tab-login").classList.toggle("on", m === "login");
+  $("#tab-signup").classList.toggle("on", m === "signup");
+  $("#pw2-wrap").hidden = m !== "signup"; $("#signup-note").hidden = m !== "signup";
+  $("#btn-forgot").hidden = m !== "login";
+  $("#auth-submit").textContent = m === "login" ? "로그인" : "회원가입";
+  $("#a-pw").autocomplete = m === "login" ? "current-password" : "new-password";
+  setMsg($("#auth-msg"), "");
+}
+async function afterLogin() {
+  $("#who").textContent = session.email || "";
+  try {
+    const ok = await checkApproved();
+    if (ok) { showView("app"); $("#q").focus(); ensureData().catch(() => {}); }
+    else {
+      $("#pending-title").textContent = "승인 대기 중입니다";
+      $("#pending-text").textContent = "관리자가 승인하면 사용할 수 있습니다. 승인 후 '다시 확인'을 눌러 주세요.";
+      showView("pending");
+    }
+  } catch (e) {
+    if (e.status === 401) { await doLogout(true, e.message); return; }
+    if (!e.status) {                // 오프라인: 이 기기에 저장된 말씀이 있으면 그대로 사용
+      const saved = await loadLocal();
+      if (saved) { setData(saved); showView("app"); toast("오프라인입니다. 저장된 말씀으로 검색합니다."); return; }
+    }
+    $("#pending-title").textContent = "확인하지 못했습니다";
+    $("#pending-text").textContent = e.message;
+    showView("pending");
+  }
+}
+async function doLogout(silent, why) {
+  try { if (session) await authCall("/logout", { token: session.access_token }); } catch (e) {}
+  closeChapter(); clearSession(); cache.clear(); resetTabs();
+  if (!silent) clearLocalData();
+  $("#a-pw").value = ""; $("#a-pw2").value = "";
+  showView("auth"); setMode("login");
+  setMsg($("#auth-msg"), silent && why ? why : "", silent && why ? "err" : "");
+}
+
+function bindAuth() {
+  $("#tab-login").addEventListener("click", () => setMode("login"));
+  $("#tab-signup").addEventListener("click", () => setMode("signup"));
+  $("#auth-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#a-email").value.trim(), pw = $("#a-pw").value, msg = $("#auth-msg"), btn = $("#auth-submit");
+    if (!email || !pw) { setMsg(msg, "이메일과 비밀번호를 입력해 주세요.", "err"); return; }
+    if (mode === "signup") {
+      if (pw.length < 6) { setMsg(msg, "비밀번호는 6자 이상이어야 합니다.", "err"); return; }
+      if (pw !== $("#a-pw2").value) { setMsg(msg, "비밀번호 확인이 일치하지 않습니다.", "err"); return; }
+    }
+    btn.disabled = true; setMsg(msg, mode === "login" ? "로그인 중…" : "가입 중…");
+    try {
+      if (mode === "login") {
+        saveSession(await authCall("/token?grant_type=password", { body: { email, password: pw } }));
+        if (!session.email) session.email = email;
+        await afterLogin();
+      } else {
+        const d = await authCall("/signup", { body: { email, password: pw } });
+        if (d && d.user && d.user.identities && d.user.identities.length === 0) throw new ApiError("이미 가입된 이메일입니다. 로그인해 주세요.", 400);
+        if (d && d.access_token) { saveSession(d); if (!session.email) session.email = email; await afterLogin(); }
+        else {
+          setMode("login");
+          setMsg($("#auth-msg"), "가입 요청이 접수되었습니다. 메일 인증이 필요하면 메일함의 링크를 누른 뒤 로그인하세요. 이후 관리자 승인이 완료되면 사용할 수 있습니다.", "ok");
+        }
+      }
+    } catch (err) { setMsg(msg, err.message, "err"); }
+    finally { btn.disabled = false; }
+  });
+  $("#btn-forgot").addEventListener("click", async () => {
+    const email = $("#a-email").value.trim(), msg = $("#auth-msg");
+    if (!email) { setMsg(msg, "위 칸에 이메일을 입력한 뒤 눌러 주세요.", "err"); return; }
+    try {
+      const redirect = /^https?:/.test(location.protocol) ? "?redirect_to=" + encodeURIComponent(location.origin + location.pathname) : "";
+      await authCall("/recover" + redirect, { body: { email } });
+      setMsg(msg, "비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 주세요.", "ok");
+    } catch (err) { setMsg(msg, err.message, "err"); }
+  });
+  $("#rec-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pw = $("#r-pw").value, msg = $("#rec-msg");
+    if (pw.length < 6) { setMsg(msg, "비밀번호는 6자 이상이어야 합니다.", "err"); return; }
+    if (pw !== $("#r-pw2").value) { setMsg(msg, "비밀번호 확인이 일치하지 않습니다.", "err"); return; }
+    try {
+      await authCall("/user", { method: "PUT", body: { password: pw }, token: recoveryToken });
+      clearSession(); recoveryToken = null;
+      showView("auth"); setMode("login");
+      setMsg($("#auth-msg"), "비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.", "ok");
+    } catch (err) { setMsg(msg, err.message, "err"); }
+  });
+  $("#btn-logout").addEventListener("click", () => doLogout());
+  $("#btn-logout2").addEventListener("click", () => doLogout());
+  $("#btn-recheck").addEventListener("click", afterLogin);
 }
 
 /* ═════════════════════════  같은 장 보기 (추가 창)  ═════════════════════════ */
@@ -1163,10 +1447,41 @@ function initPwa() {
 }
 
 /* ═════════════════════════  시작  ═════════════════════════ */
-function start() {
-  applyFs(); bindApp(); applyTabUI(); initKb(); initPwa();
-  if (!kbCapable()) $("#q").focus();                  // PC 에서는 바로 입력할 수 있게 (스마트폰은 키보드가 저절로 뜨지 않게 생략)
-  ensureData().catch(() => {});                         // 말씀을 미리 준비 (처음이면 내려받기)
+let recoveryToken = null;
+async function start() {
+  applyFs(); bindAuth(); bindApp(); applyTabUI(); initKb(); initPwa();
+  if (SUPABASE_URL.includes("여기에") || SUPABASE_KEY.includes("여기에")) { showView("config"); return; }
+
+  // 비밀번호 재설정 메일 링크로 들어온 경우 (#access_token=...&type=recovery)
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    try { window.history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    showView("recover"); return;
+  }
+  if (session) {
+    // 이 기기에 말씀이 저장되어 있으면 기다리지 않고 바로 열고, 로그인/승인 확인은 뒤에서 한다 (오프라인·불안정한 연결에서도 즉시 사용)
+    const saved = await loadLocal();
+    if (saved) { setData(saved); $("#who").textContent = session.email || ""; showView("app"); if (!kbCapable()) $("#q").focus(); verifyInBackground(); return; }
+    try { await getToken(); await afterLogin(); return; }
+    catch (e) {
+      if (!e.status) { /* 연결 문제: 로그인 정보는 지우지 않음 */ showView("auth"); setMode("login"); setMsg($("#auth-msg"), "인터넷에 연결되어 있지 않습니다. 연결 후 다시 열어 주세요.", "err"); return; }
+      clearSession();
+    }
+  }
+  showView("auth"); setMode("login");
+}
+async function verifyInBackground() {
+  try {
+    await getToken();
+    if (!(await checkApproved())) {                    // 승인이 취소된 경우
+      clearLocalData(); $("#pending-title").textContent = "승인 대기 중입니다";
+      $("#pending-text").textContent = "관리자가 승인하면 사용할 수 있습니다. 승인 후 '다시 확인'을 눌러 주세요."; showView("pending"); return;
+    }
+    setTimeout(checkUpdate, 50);                       // 말씀 데이터 새 버전 확인
+  } catch (e) {
+    if (e.status && e.status < 500) await doLogout(true, e.message);   // 로그인이 만료/취소된 경우만 로그인 화면으로 (오프라인이면 그대로 사용)
+  }
 }
 start();
 </script>

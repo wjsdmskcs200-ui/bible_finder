@@ -9,11 +9,7 @@
 /index.html
   Cache-Control: no-cache
 
-/bible.ver
-  Cache-Control: no-cache
 
-/bible.json
-  Cache-Control: no-cache
 
 /*
   X-Robots-Tag: noindex, nofollow
