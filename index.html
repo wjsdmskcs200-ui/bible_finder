@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>try{var __t=(JSON.parse(localStorage.getItem("bf_settings"))||{}).theme;if(__t==="dark"||__t==="sepia")document.documentElement.dataset.theme=__t}catch(e){}</script>
 <!-- 글꼴은 화면을 막지 않도록 뒤에서 불러옵니다 (오프라인이면 기기 기본 글꼴 사용) -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
   :root {
     --bg: #F2F4F7; --surface: #FFFFFF; --surface2: #E9EDF3; --ink: #151B26; --muted: #596478; --faint: #8893A5; --line: #DAE0E8;
@@ -26,7 +26,7 @@
     --mark: #FCE8A0; --hit-bg: #FFF6D6; --hit-bar: #E0A800;
     --shadow: 0 1px 2px rgba(20,28,45,.06), 0 10px 28px rgba(20,28,45,.08);
     --font-ui: "IBM Plex Sans KR", "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
-    --font-read: "Noto Serif KR", "Nanum Myeongjo", "Noto Serif CJK KR", "Batang", "바탕", "AppleMyungjo", Georgia, serif;
+    --font-read: var(--font-ui);
     --fs: 17px; --topH: calc(56px + env(safe-area-inset-top, 0px));
     color-scheme: light;
   }
@@ -52,7 +52,7 @@
   [hidden] { display: none !important; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .row .v, .kk, .chk { -webkit-tap-highlight-color: transparent; }
+  .row, .row .v, .kk, .chk, .sw, .rchip { -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .ic { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
@@ -84,7 +84,7 @@
   }
   .brand { display: flex; align-items: center; gap: 11px; min-width: 0; margin-right: auto; }
   .brand .logo { width: 32px; height: 32px; flex: none; }
-  .brand h1 { margin: 0; font-family: var(--font-read); font-weight: 700; font-size: clamp(19px, 4.6vw, 26px); line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; }
+  .brand h1 { margin: 0; font-weight: 800; font-size: clamp(19px, 4.6vw, 26px); line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; }
   .brand small { display: block; font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; color: var(--accent); letter-spacing: .02em; margin-top: 1px; }
   .topbar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-width: 0; }
   .topbar .who { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -125,11 +125,20 @@
   .hint { color: var(--faint); font-size: 13px; margin: 11px 2px 12px; line-height: 1.75; }
   .hint b { color: var(--muted); font-weight: 600; margin-right: 4px; }
   .hint i { font-style: normal; color: var(--line); margin: 0 5px; }
-  .recent { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 2px 12px; }
-  .recent button, .eg button {
+  .eg button {
     border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 5px 13px; font-size: 13px; min-height: 32px;
   }
-  .recent button:hover, .eg button:hover { color: var(--ink); border-color: var(--faint); }
+  .eg button:hover { color: var(--ink); border-color: var(--faint); }
+  .recent { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 2px 12px; max-height: 118px; overflow-y: auto; }
+  .rlabel { font-size: 12px; font-weight: 600; color: var(--faint); margin-right: 2px; }
+  .rchip { display: inline-flex; align-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; min-height: 34px; overflow: hidden; }
+  .rchip:hover { border-color: var(--faint); }
+  .rchip .q { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 0 4px 0 13px; min-height: 34px; }
+  .rchip .q:hover { color: var(--ink); }
+  .rchip .x { border: 0; background: none; color: var(--faint); font-size: 16px; line-height: 1; padding: 0 12px 0 7px; min-height: 34px; }
+  .rchip .x:hover { color: var(--danger); }
+  .rclear { border: 0; background: none; color: var(--danger); font-size: 12.5px; font-weight: 600; padding: 0 8px; min-height: 34px; }
+  .rclear:hover { text-decoration: underline; }
   .kbrow { margin: 0 2px 12px; }
   .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
   .chk input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin: 0; }
@@ -140,8 +149,16 @@
     display: flex; align-items: center; gap: 8px 16px; padding: 12px 16px; flex-wrap: wrap;
     background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: var(--topH); z-index: 5;
   }
-  .result-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; font-family: var(--font-read); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
-  .result-head .opts { display: flex; gap: 6px 16px; flex-wrap: wrap; }
+  .result-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .sw { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; flex: none; }
+  .sw input {
+    appearance: none; -webkit-appearance: none; width: 40px; height: 24px; border-radius: 999px; margin: 0; flex: none; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--line); position: relative; transition: background .15s, border-color .15s;
+  }
+  .sw input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--faint); transition: transform .15s, background .15s; }
+  .sw input:checked { background: var(--accent); border-color: var(--accent); }
+  .sw input:checked::after { transform: translateX(16px); background: var(--accent-ink); }
+  .sw .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .result-head .acts { display: flex; gap: 8px; margin-left: auto; }
   .cols, .row { display: grid; grid-template-columns: 68px 1fr 96px; align-items: start; }
   .cols.kw, .row.kw { grid-template-columns: 108px 1fr 96px; }
@@ -150,11 +167,15 @@
   .row { border-top: 1px solid var(--line); }
   .cols + div > .row:first-child { border-top: 0; }
   .row .v { padding: 15px 6px 12px; text-align: center; color: var(--accent); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .row .t { padding: 11px 10px; font-family: var(--font-read); font-size: var(--fs); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
+  .row .t { padding: 11px 10px; font-size: var(--fs); line-height: 1.75; word-break: keep-all; overflow-wrap: anywhere; }
   .row .c { padding: 9px 8px; text-align: center; }
+  #rows .row { cursor: pointer; }
   .row.copied { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
   .row.copied .v { color: var(--ok); }
   .row.copied .v::before { content: "✓ "; }
+  .row.sel, .sheet-body .row.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .row.sel .v { color: var(--accent); }
+  .row.sel .v::before { content: none; }
   .row .v.link { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
   mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 .1em; }
   .empty { padding: 40px 16px 36px; text-align: center; color: var(--muted); }
@@ -166,22 +187,38 @@
   .tools .sp { flex: 1; }
   .dline { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--faint); line-height: 1.7; }
 
+  /* ── 선택된 절 복사 막대 ── */
+  .selbar {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 36;
+    display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; max-width: calc(100vw - 24px);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 10px 34px rgba(0,0,0,.22);
+  }
+  .selbar .cnt { font-weight: 700; color: var(--accent); white-space: nowrap; font-size: 14px; }
+  body.has-sel .wrap { padding-bottom: 120px; }
+  body.has-sel .pwa-bar { display: none; }
+  body.has-sel .toast { bottom: 88px; }
+  body.kb-open .selbar { bottom: calc(var(--kbh, 300px) + 12px); }
+  body.modal-open .selbar { display: none; }
+
   /* ── 같은 장 보기 (추가 창) ── */
   body.modal-open { overflow: hidden; }
   .modal { position: fixed; inset: 0; z-index: 50; background: rgba(8,12,20,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .sheet { width: 100%; max-width: 740px; max-height: min(88vh, 900px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; }
   .sheet-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .sheet-head h2 { flex: 1; margin: 0; text-align: center; font-family: var(--font-read); font-size: 20px; font-weight: 700; }
+  .sheet-head h2 { flex: 1; margin: 0; text-align: center; font-size: 20px; font-weight: 700; }
   .sheet-head .btn { min-width: 42px; }
   .sheet-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: var(--surface2); border-bottom: 1px solid var(--line); }
   .sheet-bar .tip { flex: 1; min-width: 150px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
   .sheet-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .sheet-body .row .v { cursor: pointer; user-select: none; }
+  .sheet-body .row { cursor: pointer; }
+  .sheet-body .row .v { user-select: none; }
   .sheet-body .row.hit { background: var(--hit-bg); box-shadow: inset 3px 0 0 var(--hit-bar); }
-  .sheet-body .row.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-  .sheet-body .row.sel .v::before { content: "☑ "; }
   .sheet-body .row.copied { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
   @media (max-width: 560px) { .modal { padding: 0; align-items: flex-end; } .sheet { max-height: 94vh; border-radius: 22px 22px 0 0; } }
+
+  /* 줄 색 우선순위: 선택 > 복사됨 > 조회한 절 (복사한 줄을 다시 선택해도 선택 색이 보이도록) */
+  .row.copied, .sheet-body .row.copied { background: var(--ok-soft); background: color-mix(in srgb, var(--ok-soft) 55%, var(--surface)); box-shadow: inset 3px 0 0 var(--ok); }
+  .row.sel, .sheet-body .row.sel { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
 
   /* ── 앱 자체 키보드 (모바일) ── */
   .kb {
@@ -234,7 +271,7 @@
     .row .c { padding: 9px 4px; }
     .btn.small { padding: 0 9px; }
     .result-head { position: static; padding: 12px 12px; }
-    .result-head h2 { flex-basis: 100%; font-size: 19px; }
+    .result-head h2 { font-size: 19px; }
     .result-head .acts { margin-left: 0; width: 100%; justify-content: flex-end; }
   }
 </style>
@@ -311,20 +348,18 @@
     </div>
     <p class="hint" id="hint">
       <b>장절</b>창 1:1<i>·</i>욥기 1:20-22<i>·</i>시 23<i>·</i>요 3:16,18<i>·</i>창 1-3<br>
-      <b>단어</b>사랑<i>·</i>믿음 소망 (모든 단어가 들어간 구절)<i>·</i>야훼 이름
+      <b>단어</b>사랑<i>·</i>믿음 소망 (모든 단어가 들어간 구절)<i>·</i>야훼 이름<br>
+      <b>선택</b>표에서 절을 눌러 여러 개 고른 뒤 ‘선택된 절 복사’
     </p>
     <div class="recent" id="recent" hidden></div>
     <div class="kbrow" id="kbrow" hidden><label class="chk"><input type="checkbox" id="o-kb"> 앱내 키보드 사용</label></div>
 
     <div class="card result" id="result">
       <div class="result-head">
+        <label class="sw" title="1:1 형식으로 표시"><input type="checkbox" id="o-colon" aria-label="1:1 형식으로 표시"></label>
         <h2 id="r-title">&nbsp;</h2>
-        <div class="opts">
-          <label class="chk"><input type="checkbox" id="o-colon"> 1:1 형식으로 표시</label>
-          <label class="chk"><input type="checkbox" id="o-verse"> 절 표시</label>
-        </div>
         <div class="acts">
-          <button class="btn ghost small" id="btn-chapter" type="button" hidden>같은 장 다른 절</button>
+          <button class="btn ghost small" id="btn-chapter" type="button" hidden>이번 장</button>
           <button class="btn primary small" id="btn-copyall" type="button">전체 복사</button>
         </div>
       </div>
@@ -352,13 +387,18 @@
       <button class="btn ghost small" id="ch-close" type="button" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-bar">
-      <span class="tip" id="ch-tip">절 번호를 누르면 여러 절을 골라 한 번에 복사할 수 있어요.</span>
-      <button class="btn primary small" id="ch-copysel" type="button" hidden>선택한 절 복사</button>
+      <span class="tip" id="ch-tip">절을 눌러 여러 개 선택하면 한 번에 복사할 수 있어요.</span>
+      <button class="btn primary small" id="ch-copysel" type="button" hidden>선택된 절 복사</button>
       <button class="btn ghost small" id="ch-clearsel" type="button" hidden>선택 해제</button>
       <button class="btn primary small" id="ch-copyall" type="button">장 전체 복사</button>
     </div>
     <div class="sheet-body" id="ch-body"></div>
   </div>
+</div>
+<div class="selbar" id="selbar" hidden>
+  <span class="cnt" id="sel-cnt"></span>
+  <button class="btn ghost small" id="btn-selclear" type="button">선택 해제</button>
+  <button class="btn primary" id="btn-selcopy" type="button">선택된 절 복사</button>
 </div>
 <div class="kb" id="kb" hidden aria-label="앱 키보드"></div>
 <div class="pwa-bar" id="pwa-bar" hidden>
@@ -798,7 +838,7 @@ async function searchText(query, cap = KW_CAP) {
 }
 
 /* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
-const settings = Object.assign({ colon: false, verse: false, fs: 17, kbOn: false, theme: "light" }, store.get("bf_settings") || {});
+const settings = Object.assign({ colon: false, fs: 17, kbOn: false, theme: "light" }, store.get("bf_settings") || {});
 const saveSettings = () => store.set("bf_settings", settings);
 let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
 let nav = null;         // {book, chapter}
@@ -858,6 +898,7 @@ function fillText(el, text, terms) {          // 검색한 단어를 노란색�
     else el.appendChild(document.createTextNode(part));
   });
 }
+function hasTextSelection() { const s = window.getSelection && window.getSelection(); return !!(s && !s.isCollapsed && String(s).trim()); }
 function appendRows(from, to) {
   const rowsEl = $("#rows"), kw = result.mode === "kw";
   for (let i = from; i < to; i++) {
@@ -865,17 +906,18 @@ function appendRows(from, to) {
     const row = document.createElement("div"); row.className = "row" + (kw ? " kw" : "");
     const v = document.createElement("div"); v.className = "v";
     v.textContent = kw ? `${bookShort.get(r.book)} ${r.chapter}:${r.verse}` : (result.multi ? `${r.chapter}:${r.verse}` : String(r.verse));
-    if (kw) { v.classList.add("link"); v.title = "누르면 이 장 전체를 볼 수 있어요"; v.addEventListener("click", () => openChapter(r.book, r.chapter, [r.verse])); }
+    if (kw) { v.classList.add("link"); v.title = "누르면 이 장 전체를 볼 수 있어요"; v.addEventListener("click", e => { e.stopPropagation(); openChapter(r.book, r.chapter, [r.verse]); }); }
     const t = document.createElement("div"); t.className = "t"; fillText(t, applyRepl(r.text), result.terms);
     const c = document.createElement("div"); c.className = "c";
-    const b = document.createElement("button"); b.className = "btn copy small"; b.textContent = "복사";
-    b.addEventListener("click", async () => {
+    const b = document.createElement("button"); b.className = "btn copy small"; b.type = "button"; b.textContent = "복사";
+    b.addEventListener("click", async e => {
+      e.stopPropagation();
       const text = applyRepl(r.text);
-      // 절 표시: 장절 조회는 '절번호 말씀', 내용 검색은 책이 제각각이라 '책 장:절 말씀' / 해제하면 말씀만
-      let s = !settings.verse ? text : (kw ? `${versePrefix(r.book, r.chapter, r.verse)} ${text}` : `${r.verse} ${text}`);
-      if (!kw && isMobileEnv()) s = `${bracketRef(r.book, r.chapter, r.verse)} ${text}`;      // 모바일: [창세기 1:1] 말씀
+      // 한 절 복사: 절 번호 없이 말씀만 (모바일 장절 조회는 '[창세기 1:1] 말씀')
+      const s = (!kw && isMobileEnv()) ? `${bracketRef(r.book, r.chapter, r.verse)} ${text}` : text;
       if (await copyText(s)) { result.copied.add(i); applyCopied(); toast("복사했습니다."); } else toast("복사에 실패했습니다.");
     });
+    row.addEventListener("click", () => { if (!hasTextSelection()) toggleSel(i); });     // 줄을 누르면 선택/해제
     c.appendChild(b); row.append(v, t, c); rowsEl.appendChild(row);
   }
   applyCopied();
@@ -894,7 +936,7 @@ function render() {
     EXAMPLES.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.addEventListener("click", () => { $("#q").value = x; doSearch(); }); eg.appendChild(b); });
     e.appendChild(eg); rowsEl.appendChild(e);
     $("#btn-prev").disabled = true; $("#btn-next").disabled = true; $("#btn-chapter").hidden = true;
-    $("#btn-prev").hidden = false; $("#btn-next").hidden = false;
+    $("#btn-prev").hidden = false; $("#btn-next").hidden = false; updateSelBar();
     return;
   }
   $("#r-title").textContent = curTitle();
@@ -909,13 +951,58 @@ function render() {
   $("#btn-chapter").hidden = !(result.mode === "ref" && result.rows.length);
 }
 // 복사한 절 표시: 행을 다시 만들지 않고 현재 기록(result.copied)대로 화면만 갱신
+/* ── 선택한 절 복사 ── */
+function rangesOf(nums) {            // [1,2,10] → [[1,2],[10,10]]
+  const a = [...new Set(nums)].sort((x, y) => x - y), out = [];
+  for (const n of a) { const l = out[out.length - 1]; if (l && n === l[1] + 1) l[1] = n; else out.push([n, n]); }
+  return out;
+}
+function selLabel(book, rows, colon) {   // 창세기 1장 1-2절, 10절  /  창세기 1:1-2,10
+  const name = bookName.get(book), u = unitOf(book), byCh = new Map();
+  rows.forEach(r => { if (!byCh.has(r.chapter)) byCh.set(r.chapter, []); byCh.get(r.chapter).push(r.verse); });
+  const parts = [...byCh.keys()].sort((x, y) => x - y).map(c => {
+    const rg = rangesOf(byCh.get(c));
+    return colon ? `${c}:${rg.map(([a, b]) => a === b ? a : `${a}-${b}`).join(",")}`
+                 : `${c}${u} ${rg.map(([a, b]) => a === b ? `${a}절` : `${a}-${b}절`).join(", ")}`;
+  });
+  return `${name} ${parts.join(", ")}`;
+}
+function selText(rows) {
+  const mob = isMobileEnv();
+  if (result.mode === "ref") {
+    const book = result.book;
+    if (rows.length === 1) {                                     // 한 절: 번호 없이 말씀만
+      const r = rows[0], text = applyRepl(r.text);
+      return mob ? `${bracketRef(r.book, r.chapter, r.verse)} ${text}` : `${selLabel(book, rows, settings.colon)}\n${text}`;
+    }
+    const multiCh = new Set(rows.map(r => r.chapter)).size > 1;
+    const head = mob ? `[${selLabel(book, rows, true)}]` : selLabel(book, rows, settings.colon);
+    return [head, ...rows.map(r => `${multiCh ? r.chapter + ":" : ""}${r.verse} ${applyRepl(r.text)}`)].join("\n");
+  }
+  if (rows.length === 1) return applyRepl(rows[0].text);        // 단어 검색: 한 절은 말씀만, 여러 절은 '책 장절 말씀'
+  return rows.map(r => `${versePrefix(r.book, r.chapter, r.verse)} ${applyRepl(r.text)}`).join("\n");
+}
+function toggleSel(i) { if (!result) return; result.sel.has(i) ? result.sel.delete(i) : result.sel.add(i); applyCopied(); }
+function updateSelBar() {
+  const k = result ? result.sel.size : 0;
+  $("#selbar").hidden = !k; document.body.classList.toggle("has-sel", k > 0);
+  if (k) $("#sel-cnt").textContent = `${k}개 선택`;
+}
+async function copySelected() {
+  if (!result || !result.sel.size) return;
+  const idx = [...result.sel].sort((x, y) => x - y), rows = idx.map(i => result.rows[i]);
+  if (await copyText(selText(rows))) { idx.forEach(i => result.copied.add(i)); result.sel.clear(); applyCopied(); toast(`${rows.length}개 절을 복사했습니다. 선택은 해제했어요.`); }
+  else toast("복사에 실패했습니다.");
+}
+// 복사한 절/선택한 절 표시: 행을 다시 만들지 않고 현재 기록(result.copied / result.sel)대로 화면만 갱신
 function applyCopied() {
-  if (!result) return;
+  if (!result) { updateSelBar(); return; }
   $("#rows").querySelectorAll(".row").forEach((row, i) => {
     const done = result.copied.has(i), b = row.querySelector("button");
-    row.classList.toggle("copied", done);
+    row.classList.toggle("copied", done); row.classList.toggle("sel", result.sel.has(i));
     if (b) { b.classList.toggle("done", done); b.textContent = done ? "복사됨 ✓" : "복사"; }
   });
+  updateSelBar();
 }
 function showMore() {
   if (!result) return;
@@ -924,7 +1011,7 @@ function showMore() {
 }
 
 function showMessage(msg, action) {
-  result = null; nav = null;
+  result = null; nav = null; updateSelBar();
   $("#r-title").textContent = "\u00a0"; $("#more").hidden = true;
   const box = document.createElement("div"); box.className = "error-box"; box.textContent = msg;
   if (action) {
@@ -968,7 +1055,7 @@ async function doSearch() {
       if (id !== reqId) return;
       if (!rows.length) { showMessage(`'${label}'에 해당하는 말씀이 없습니다.  (절 번호를 확인해 주세요)`); return; }
       const chs = new Set(rows.map(r => r.chapter));
-      result = { mode: "ref", title: label, title2: label2, book, rows, multi: chs.size > 1, copied: new Set() };
+      result = { mode: "ref", title: label, title2: label2, book, rows, multi: chs.size > 1, copied: new Set(), sel: new Set() };
       nav = chs.size === 1 ? { book, chapter: rows[0].chapter } : null;
     } else {
       $("#r-title").textContent = "검색 중…";
@@ -976,7 +1063,7 @@ async function doSearch() {
       if (id !== reqId) return;
       if (!rows.length) { showMessage(`'${q}'이(가) 들어간 말씀이 없습니다.\n단어를 바꾸거나 띄어쓰기로 나눈 단어를 줄여 보세요.`); return; }
       result = { mode: "kw", title: `'${q}' 검색 결과 ${rows.length.toLocaleString()}개` + (capped ? ` (최대 ${KW_CAP.toLocaleString()}개까지)` : ""),
-                 rows, multi: true, copied: new Set(), shown: MORE,
+                 rows, multi: true, copied: new Set(), sel: new Set(), shown: MORE,
                  terms: [...new Set(q.split(/\s+/).filter(Boolean).map(applyRepl))] };
       nav = null;
     }
@@ -1029,9 +1116,11 @@ function bindApp() {
   });
   $("#btn-prev").addEventListener("click", () => gotoChapter(-1));
   $("#btn-next").addEventListener("click", () => gotoChapter(1));
-  $("#o-colon").checked = settings.colon; $("#o-verse").checked = settings.verse;
+  $("#o-colon").checked = settings.colon;
   $("#o-colon").addEventListener("change", e => { settings.colon = e.target.checked; saveSettings(); render(); });
-  $("#o-verse").addEventListener("change", e => { settings.verse = e.target.checked; saveSettings(); });
+  $("#btn-selcopy").addEventListener("click", copySelected);
+  $("#btn-selclear").addEventListener("click", () => { if (result) { result.sel.clear(); applyCopied(); } });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !ch && result && result.sel.size) { result.sel.clear(); applyCopied(); } });
   const zoom = d => { settings.fs = Math.max(13, Math.min(30, settings.fs + d)); saveSettings(); applyFs(); };
   $("#btn-fsdown").addEventListener("click", () => zoom(-1));
   $("#btn-fsup").addEventListener("click", () => zoom(1));
@@ -1045,7 +1134,7 @@ function bindApp() {
     }
     if (!(result.mode === "ref" && isMobileEnv() && result.rows.length === 1)) result.rows.forEach(r => {
       const text = applyRepl(r.text);
-      if (result.mode === "ref" && settings.colon && result.rows.length === 1) lines.push(text);   // '1:1 형식' + 한 절뿐이면 앞의 절 번호 생략
+      if (result.mode === "ref" && result.rows.length === 1) lines.push(text);   // 한 절뿐이면 앞의 절 번호 생략
       else if (result.mode === "ref") lines.push(`${result.multi ? r.chapter + ":" : ""}${r.verse} ${text}`);
       else lines.push(`${versePrefix(r.book, r.chapter, r.verse)} ${text}`);
     });
@@ -1166,10 +1255,7 @@ function verseSpec(nums) {          // [3,4,5,8] → "3-5,8"
   while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; parts.push(i === j ? `${a[i]}` : `${a[i]}-${a[j]}`); i = j + 1; }
   return parts.join(",");
 }
-function chRefLabel(nums) {         // 선택한 절의 제목: 창세기 1장 3-5,8절 / 창세기 1:3-5,8
-  const spec = verseSpec(nums), n = bookName.get(ch.book);
-  return settings.colon ? `${n} ${ch.chapter}:${spec}` : `${n} ${ch.chapter}${unitOf(ch.book)} ${spec}절`;
-}
+function chRefLabel(nums) { return selLabel(ch.book, nums.map(v => ({ chapter: ch.chapter, verse: v })), settings.colon); }
 async function openChapter(book, chapter, hits = []) {
   await waitData();
   const verses = chapterIdx.get(book + ":" + chapter);
@@ -1195,18 +1281,18 @@ function renderChapter(rebuild) {
     body.replaceChildren();
     ch.verses.forEach(v => {
       const row = document.createElement("div"); row.className = "row"; row.dataset.v = v.verse;
-      const num = document.createElement("div"); num.className = "v"; num.textContent = String(v.verse); num.title = "누르면 선택/해제";
-      num.addEventListener("click", () => { ch.sel.has(v.verse) ? ch.sel.delete(v.verse) : ch.sel.add(v.verse); renderChapter(false); });
+      const num = document.createElement("div"); num.className = "v"; num.textContent = String(v.verse); 
       const tx = document.createElement("div"); tx.className = "t"; tx.textContent = applyRepl(v.text);
       const c = document.createElement("div"); c.className = "c";
       const b = document.createElement("button"); b.className = "btn copy small"; b.type = "button"; b.textContent = "복사";
-      b.addEventListener("click", async () => {
+      b.addEventListener("click", async e => { e.stopPropagation();
         const text = applyRepl(v.text);
-        let s = settings.verse ? `${v.verse} ${text}` : text;                              // 표의 복사 버튼과 같은 규칙(절 표시)
+        let s = text;                                                                       // 한 절: 말씀만
         if (isMobileEnv()) s = `${bracketRef(ch.book, ch.chapter, v.verse)} ${text}`;       // 모바일: [창세기 1:1] 말씀
         if (await copyText(s)) { ch.copied.add(v.verse); renderChapter(false); toast("복사했습니다."); } else toast("복사에 실패했습니다.");
       });
       c.appendChild(b); row.append(num, tx, c); body.appendChild(row);
+      row.addEventListener("click", () => { if (hasTextSelection()) return; ch.sel.has(v.verse) ? ch.sel.delete(v.verse) : ch.sel.add(v.verse); renderChapter(false); });
     });
   }
   body.querySelectorAll(".row").forEach(row => {
@@ -1216,18 +1302,19 @@ function renderChapter(rebuild) {
   });
   const k = ch.sel.size;
   $("#ch-copysel").hidden = !k; $("#ch-clearsel").hidden = !k;
-  $("#ch-copysel").textContent = `선택한 ${k}개 절 복사`;
+  $("#ch-copysel").textContent = `선택된 절 복사 (${k})`;
   $("#ch-tip").hidden = k > 0;
   const hit = ch.hits.size ? " · 노란색 표시가 방금 조회한 절" : "";
-  $("#ch-tip").textContent = "절 번호를 누르면 여러 절을 골라 한 번에 복사할 수 있어요." + hit;
+  $("#ch-tip").textContent = "절을 눌러 여러 개 선택하면 한 번에 복사할 수 있어요." + hit;
 }
-function chLines(rows) {            // 제목 + 번호 붙은 본문 (한 절 + 1:1 형식이면 번호 생략)
-  const nums = rows.map(r => r.verse);
-  const head = nums.length === ch.verses.length ? chTitleOf(ch.book, ch.chapter) : chRefLabel(nums);
+function chLines(rows) {            // 제목 + 번호 붙은 본문 (한 절이면 번호 없이 말씀만)
+  const nums = rows.map(r => r.verse), all = nums.length === ch.verses.length;
+  const rr = rows.map(r => ({ chapter: ch.chapter, verse: r.verse }));
   const mob = isMobileEnv();
   if (mob && rows.length === 1) return `${bracketRef(ch.book, ch.chapter, rows[0].verse)} ${applyRepl(rows[0].text)}`;
-  const lines = [mob ? `[${nums.length === ch.verses.length ? chTitleOf(ch.book, ch.chapter) : bookName.get(ch.book) + " " + ch.chapter + ":" + verseSpec(nums)}]` : head];
-  rows.forEach(r => { const text = applyRepl(r.text); lines.push(settings.colon && rows.length === 1 ? text : `${r.verse} ${text}`); });
+  const head = all ? chTitleOf(ch.book, ch.chapter) : selLabel(ch.book, rr, mob || settings.colon);
+  const lines = [mob ? `[${head}]` : head];
+  rows.forEach(r => { const text = applyRepl(r.text); lines.push(rows.length === 1 ? text : `${r.verse} ${text}`); });
   return lines.join("\n");
 }
 function chStep(dir) {              // 이전/다음 장 (책 경계를 넘어서도 이동)
@@ -1256,16 +1343,27 @@ function bindChapter() {
   });
   $("#ch-copysel").addEventListener("click", async () => {
     const rows = ch.verses.filter(r => ch.sel.has(r.verse));
-    if (rows.length && await copyText(chLines(rows))) { done(rows); ch.sel.clear(); renderChapter(false); toast(`${rows.length}개 절을 복사했습니다.`); } else toast("복사에 실패했습니다.");
+    if (rows.length && await copyText(chLines(rows))) { done(rows); ch.sel.clear(); renderChapter(false); toast(`${rows.length}개 절을 복사했습니다. 선택은 해제했어요.`); } else toast("복사에 실패했습니다.");
   });
 }
 /* ── 최근 검색어 (화살표 키가 없는 스마트폰용) ── */
 function renderRecent() {
   const box = $("#recent"), seen = new Set(), items = [];
-  for (let i = searchHistory.length - 1; i >= 0 && items.length < 8; i--) if (!seen.has(searchHistory[i])) { seen.add(searchHistory[i]); items.push(searchHistory[i]); }
+  for (let i = searchHistory.length - 1; i >= 0 && items.length < 30; i--) if (!seen.has(searchHistory[i])) { seen.add(searchHistory[i]); items.push(searchHistory[i]); }
   box.replaceChildren();
-  items.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.addEventListener("click", () => { $("#q").value = q; doSearch(); }); box.appendChild(b); });
-  box.hidden = !items.length;
+  if (!items.length) { box.hidden = true; return; }
+  const lb = document.createElement("span"); lb.className = "rlabel"; lb.textContent = "최근 검색"; box.appendChild(lb);
+  items.forEach(q => {
+    const w = document.createElement("span"); w.className = "rchip";
+    const b = document.createElement("button"); b.type = "button"; b.className = "q"; b.textContent = q;
+    b.addEventListener("click", () => { $("#q").value = q; doSearch(); });
+    const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "이 검색어 지우기"; x.setAttribute("aria-label", `${q} 지우기`);
+    x.addEventListener("click", () => { searchHistory = searchHistory.filter(h => h !== q); histPos = searchHistory.length; renderRecent(); });
+    w.append(b, x); box.appendChild(w);
+  });
+  const all = document.createElement("button"); all.type = "button"; all.className = "rclear"; all.textContent = "내역 모두 지우기";
+  all.addEventListener("click", () => { searchHistory = []; histPos = 0; renderRecent(); toast("검색 내역을 지웠습니다."); });
+  box.appendChild(all); box.hidden = false;
 }
 
 /* ═════════════════════════  앱 자체 키보드 (모바일)  ═════════════════════════
