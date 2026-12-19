@@ -3,12 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <title>개역개정 성경찾기 (순복음 Ver)</title>
 <!-- PWA: 홈 화면에 앱으로 설치 -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2f6bff">
+<meta name="theme-color" content="#F2F4F7">
 <meta name="application-name" content="성경찾기">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,218 +15,243 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>try{var __t=(JSON.parse(localStorage.getItem("bf_settings"))||{}).theme;if(__t==="dark"||__t==="sepia")document.documentElement.dataset.theme=__t}catch(e){}</script>
+<!-- 글꼴은 화면을 막지 않도록 뒤에서 불러옵니다 (오프라인이면 기기 기본 글꼴 사용) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
   :root {
-    --bg: #f3f6fb;
-    --card: #ffffff;
-    --ink: #1c2434;
-    --muted: #6b7686;
-    --line: #e3e8f0;
-    --accent: #2f6bff;
-    --accent-hover: #1f56e0;
-    --accent-soft: #e8efff;
-    --copy: #0e9f8e;
-    --copy-hover: #0b857a;
-    --row-alt: #f7f9fd;
-    --err: #d92d20;
-    --ok: #079455;
-    --fs: 17px;
-    --font: "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+    --bg: #F2F4F7; --surface: #FFFFFF; --surface2: #E9EDF3; --ink: #151B26; --muted: #596478; --faint: #8893A5; --line: #DAE0E8;
+    --accent: #2A4FB8; --accent-ink: #FFFFFF; --accent-soft: #E2E9FB;
+    --ok: #1D7A4E; --ok-soft: #E1F3EA; --danger: #B3362F;
+    --mark: #FCE8A0; --hit-bg: #FFF6D6; --hit-bar: #E0A800;
+    --shadow: 0 1px 2px rgba(20,28,45,.06), 0 10px 28px rgba(20,28,45,.08);
+    --font-ui: "IBM Plex Sans KR", "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+    --font-read: "Noto Serif KR", "Nanum Myeongjo", "Noto Serif CJK KR", "Batang", "바탕", "AppleMyungjo", Georgia, serif;
+    --fs: 17px; --topH: calc(56px + env(safe-area-inset-top, 0px));
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0D121A; --surface: #151C27; --surface2: #1D2634; --ink: #E8EBF1; --muted: #9CA7B9; --faint: #6F7A8C; --line: #263142;
+    --accent: #86A8FF; --accent-ink: #0B1018; --accent-soft: #1B2A4B;
+    --ok: #55C48C; --ok-soft: rgba(85,196,140,.16); --danger: #F08A82;
+    --mark: rgba(240,200,60,.32); --hit-bg: rgba(240,200,60,.13); --hit-bar: #E8B923;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+  :root[data-theme="sepia"] {
+    --bg: #EDE4D0; --surface: #F7F0E0; --surface2: #E6DBC3; --ink: #392E21; --muted: #766650; --faint: #9A8A72; --line: #D9CCAF;
+    --accent: #7B4A1E; --accent-ink: #FBF5E8; --accent-soft: #EBDDC0;
+    --ok: #4B6B2A; --ok-soft: #DDE6C4; --danger: #A23A2A;
+    --mark: #F3DC8C; --hit-bg: #F5E6B3; --hit-bar: #B8860B;
+    --shadow: 0 1px 2px rgba(60,40,10,.08), 0 10px 28px rgba(60,40,10,.10);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
-  html { color-scheme: light; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: var(--font); line-height: 1.55; -webkit-text-size-adjust: 100%;
-  }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--topH) + 8px); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.55; }
   [hidden] { display: none !important; }
-  button, input { font-family: inherit; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .row .v, .kk, .chk { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .ic { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-  /* ── 공통 버튼 ── */
+  /* ── 버튼 ── */
   .btn {
-    border: 0; border-radius: 10px; padding: 0 18px; height: 42px; cursor: pointer;
-    font-size: 15px; font-weight: 700; color: #fff; background: var(--accent);
-    transition: background .15s, transform .05s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 18px;
+    border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 15px; font-weight: 500; white-space: nowrap; transition: background .15s, border-color .15s, filter .15s;
   }
-  .btn:hover { background: var(--accent-hover); }
+  .btn:hover { border-color: var(--faint); }
   .btn:active { transform: translateY(1px); }
-  .btn.copy { background: var(--copy); }
-  .btn.copy:hover { background: var(--copy-hover); }
-  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
-  .btn.ghost:hover { background: var(--accent-soft); border-color: #c9d8ff; }
-  .btn.small { height: 34px; padding: 0 12px; font-size: 13px; border-radius: 8px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: var(--surface2); }
+  .btn.small { min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+  .btn.copy { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 600; }
+  .btn.copy:hover { filter: brightness(.97); border-color: transparent; }
+  .btn.copy.done { background: var(--surface); border-color: var(--ok); color: var(--ok); }
   .btn:disabled { opacity: .45; cursor: default; }
-  .btn { white-space: nowrap; }
+  .iconbtn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--muted); }
+  .iconbtn:hover { background: var(--surface2); color: var(--ink); }
 
-  /* ── 상단 ── */
-  .wrap { max-width: 920px; margin: 0 auto; padding: 22px 16px 40px; }
-  .topbar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 40px; margin-top: -12px; font-size: 13px; color: var(--muted); }
-  .topbar .who { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  h1 {
-    margin: 4px 0 18px; text-align: center; font-size: clamp(22px, 4.6vw, 30px);
-    font-weight: 800; letter-spacing: -0.02em;
+  /* ── 상단 (제목) ── */
+  .top {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: var(--topH);
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bg);
   }
-  h1 span { color: var(--accent); }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; margin-right: auto; }
+  .brand .logo { width: 32px; height: 32px; flex: none; }
+  .brand h1 { margin: 0; font-family: var(--font-read); font-weight: 700; font-size: clamp(19px, 4.6vw, 26px); line-height: 1.15; letter-spacing: -.02em; white-space: nowrap; }
+  .brand small { display: block; font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; color: var(--accent); letter-spacing: .02em; margin-top: 1px; }
+  .topbar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .topbar .who { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.nologin #who, body.nologin #btn-logout, body.nologin #btn-logout2 { display: none; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 6px max(16px, env(safe-area-inset-left, 0px)) 48px max(16px, env(safe-area-inset-right, 0px)); }
 
-  /* ── 카드 ── */
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(20,30,60,.04), 0 8px 24px rgba(20,30,60,.05); }
-
-  /* ── 로그인 ── */
-  .auth { max-width: 420px; margin: 6vh auto 0; padding: 26px 24px 24px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; }
-  .tabs button { border: 0; background: transparent; height: 38px; border-radius: 8px; font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer; }
-  .tabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(20,30,60,.12); }
+  /* ── 카드·로그인 ── */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  .auth { max-width: 420px; margin: 5vh auto 0; padding: 26px 24px 24px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+  .tabs button { border: 0; background: transparent; height: 38px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tabs button.on { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .field { display: block; margin-bottom: 14px; }
-  .field > span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: #3b4558; }
+  .field > span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
   .field input {
-    width: 100%; height: 46px; border: 1px solid #cfd7e6; border-radius: 10px; padding: 0 14px;
-    font-size: 16px; background: #fff; color: var(--ink); outline: none;
+    width: 100%; height: 46px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px;
+    font-size: 16px; background: var(--surface); color: var(--ink); outline: none;
   }
-  .field input:focus, .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field input:focus, .omni input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .auth .btn.full { width: 100%; height: 46px; font-size: 16px; margin-top: 4px; }
   .msg { min-height: 22px; font-size: 14px; margin: 8px 0 0; }
-  .msg.err { color: var(--err); }
-  .msg.ok { color: var(--ok); }
-  .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 6px 0; text-decoration: underline; }
+  .msg.err { color: var(--danger); } .msg.ok { color: var(--ok); }
+  .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 6px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .linkbtn:disabled { color: var(--faint); cursor: default; text-decoration: none; }
   .center { text-align: center; }
   .note { color: var(--muted); font-size: 14px; }
   .big-icon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
 
   /* ── 검색 ── */
-  .search { display: flex; gap: 10px; align-items: center; padding: 14px; }
-  .search label { font-weight: 800; font-size: 15px; white-space: nowrap; }
-  .search input {
-    flex: 1; min-width: 0; height: 46px; border: 1px solid #cfd7e6; border-radius: 10px; padding: 0 14px;
-    font-size: 17px; outline: none; background: #fff; color: var(--ink);
+  .omni { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .omni label { font-weight: 600; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .omni input {
+    flex: 1; min-width: 0; height: 52px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 16px;
+    font-size: 17px; outline: none; background: var(--surface); color: var(--ink);
   }
-  .search .btn { height: 46px; padding: 0 26px; font-size: 16px; }
-  .hint { color: var(--muted); font-size: 13px; margin: 10px 4px 14px; }
-  .kbrow { margin: -6px 4px 14px; }
+  .omni input::placeholder { color: var(--faint); }
+  .omni .btn { height: 52px; padding: 0 26px; font-size: 16px; }
+  .hint { color: var(--faint); font-size: 13px; margin: 11px 2px 12px; line-height: 1.75; }
+  .hint b { color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .hint i { font-style: normal; color: var(--line); margin: 0 5px; }
+  .recent { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 2px 12px; }
+  .recent button, .eg button {
+    border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 5px 13px; font-size: 13px; min-height: 32px;
+  }
+  .recent button:hover, .eg button:hover { color: var(--ink); border-color: var(--faint); }
+  .kbrow { margin: 0 2px 12px; }
+  .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin: 0; }
 
   /* ── 결과 표 ── */
-  .result { overflow: hidden; }
+  .result { overflow: hidden; overflow: clip; }
   .result-head {
-    display: flex; align-items: center; gap: 14px; padding: 12px 16px; flex-wrap: wrap;
-    background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 8px 16px; padding: 12px 16px; flex-wrap: wrap;
+    background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: var(--topH); z-index: 5;
   }
-  .result-head h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; margin-right: auto; }
-  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #3b4558; cursor: pointer; user-select: none; }
-  .chk input { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
-  .cols, .row { display: grid; grid-template-columns: 78px 1fr 98px; align-items: start; }
-  .cols.kw, .row.kw { grid-template-columns: 112px 1fr 98px; }
-  .cols { background: #eef2fa; font-size: 13px; font-weight: 800; color: #4a5568; text-align: center; }
+  .result-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; font-family: var(--font-read); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .result-head .opts { display: flex; gap: 6px 16px; flex-wrap: wrap; }
+  .result-head .acts { display: flex; gap: 8px; margin-left: auto; }
+  .cols, .row { display: grid; grid-template-columns: 68px 1fr 96px; align-items: start; }
+  .cols.kw, .row.kw { grid-template-columns: 108px 1fr 96px; }
+  .cols { background: var(--surface2); font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; letter-spacing: .02em; }
   .cols > div { padding: 9px 6px; }
   .row { border-top: 1px solid var(--line); }
-  .row:nth-child(even) { background: var(--row-alt); }
-  .row .v { padding: 12px 6px; text-align: center; color: var(--accent); font-weight: 800; font-size: calc(var(--fs) - 1px); }
-  .row .t { padding: 12px 10px; font-size: var(--fs); line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+  .cols + div > .row:first-child { border-top: 0; }
+  .row .v { padding: 15px 6px 12px; text-align: center; color: var(--accent); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .row .t { padding: 11px 10px; font-family: var(--font-read); font-size: var(--fs); line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
   .row .c { padding: 9px 8px; text-align: center; }
-  /* 복사한 절 표시 (현재 조회 결과에서만 유지) */
-  .row.copied { background: #e8f7f1 !important; box-shadow: inset 4px 0 0 var(--copy); }
-  .row.copied .v { color: var(--copy); }
+  .row.copied { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
+  .row.copied .v { color: var(--ok); }
   .row.copied .v::before { content: "✓ "; }
-  .btn.copy.done { background: #fff; color: var(--copy); border: 1px solid var(--copy); }
-  .btn.copy.done:hover { background: #e8f7f1; }
-  .empty { padding: 36px 16px; text-align: center; color: var(--muted); }
-  .error-box { padding: 22px 18px; color: var(--err); white-space: pre-line; }
-  .maintabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #e6ebf5; padding: 5px; border-radius: 14px; margin-bottom: 14px; }
-  .maintabs button { border: 0; height: 44px; border-radius: 10px; background: transparent; font-size: 16px; font-weight: 800; color: var(--muted); cursor: pointer; }
-  .maintabs button:hover { color: var(--accent); }
-  .maintabs button.on { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(20,30,60,.14); }
-  mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; }
-  .more { text-align: center; padding: 14px; border-top: 1px solid var(--line); }
+  .row .v.link { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 .1em; }
+  .empty { padding: 40px 16px 36px; text-align: center; color: var(--muted); }
+  .empty .eg { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .error-box { padding: 24px 18px; color: var(--danger); white-space: pre-line; }
   .error-box .act { margin-top: 14px; }
-  /* 앱 자체 키보드 (모바일) */
+  .more { text-align: center; padding: 14px; border-top: 1px solid var(--line); }
+  .tools { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .tools .sp { flex: 1; }
+  .dline { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--faint); line-height: 1.7; }
+
+  /* ── 같은 장 보기 (추가 창) ── */
+  body.modal-open { overflow: hidden; }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(8,12,20,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sheet { width: 100%; max-width: 740px; max-height: min(88vh, 900px); display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; }
+  .sheet-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .sheet-head h2 { flex: 1; margin: 0; text-align: center; font-family: var(--font-read); font-size: 20px; font-weight: 700; }
+  .sheet-head .btn { min-width: 42px; }
+  .sheet-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: var(--surface2); border-bottom: 1px solid var(--line); }
+  .sheet-bar .tip { flex: 1; min-width: 150px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .sheet-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sheet-body .row .v { cursor: pointer; user-select: none; }
+  .sheet-body .row.hit { background: var(--hit-bg); box-shadow: inset 3px 0 0 var(--hit-bar); }
+  .sheet-body .row.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .sheet-body .row.sel .v::before { content: "☑ "; }
+  .sheet-body .row.copied { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok); }
+  @media (max-width: 560px) { .modal { padding: 0; align-items: flex-end; } .sheet { max-height: 94vh; border-radius: 22px 22px 0 0; } }
+
+  /* ── 앱 자체 키보드 (모바일) ── */
   .kb {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #d9dfeb;
-    padding: 8px 5px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(20,30,60,.18);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface2); border-top: 1px solid var(--line);
+    padding: 8px 5px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 18px rgba(20,30,60,.16);
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
   }
   .kb .kr { display: flex; gap: 5px; margin-bottom: 7px; justify-content: center; }
   .kb .kr:last-child { margin-bottom: 0; }
   .kb .kr.pad { padding: 0 5%; }
   .kk {
-    flex: 1 1 0; min-width: 0; height: 46px; border-radius: 8px; background: #fff; color: var(--ink);
+    flex: 1 1 0; min-width: 0; height: 46px; border-radius: 9px; background: var(--surface); color: var(--ink);
     box-shadow: 0 1px 0 rgba(20,30,60,.22); display: flex; align-items: center; justify-content: center;
-    font-size: 19px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    font-size: 19px; font-weight: 500; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
-  .kk:active, .kk.press { background: #c3d4ff; }
-  .kk.q { background: #e8efff; color: var(--accent); font-weight: 800; font-size: 20px; }
-  .kk.fn { background: #bfc8da; font-size: 15px; font-weight: 700; }
-  .kk.fn.on { background: var(--accent); color: #fff; }
-  .kk.go { background: var(--accent); color: #fff; font-size: 16px; font-weight: 800; }
+  .kk:active, .kk.press { background: var(--accent-soft); }
+  .kk.q { background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 20px; }
+  .kk.fn { background: var(--line); font-size: 15px; font-weight: 600; }
+  .kk.fn.on { background: var(--accent); color: var(--accent-ink); }
+  .kk.go { background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; }
   .kk.w15 { flex-grow: 1.5; } .kk.w2 { flex-grow: 2; } .kk.w5 { flex-grow: 5; }
   body.kb-open { padding-bottom: var(--kbh, 300px); }
   body.kb-open .pwa-bar { display: none; }
   body.kb-open .toast { bottom: calc(var(--kbh, 300px) + 14px); }
-  /* 같은 장 보기 (추가 창) */
-  body.modal-open { overflow: hidden; }
-  .modal { position: fixed; inset: 0; z-index: 35; background: rgba(20,30,60,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .modal[hidden] { display: none; }
-  .sheet { width: 100%; max-width: 760px; max-height: min(88vh, 900px); display: flex; flex-direction: column; overflow: hidden; }
-  .sheet-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .sheet-head h2 { flex: 1; margin: 0; text-align: center; font-size: 19px; font-weight: 800; }
-  .sheet-head .btn { min-width: 42px; }
-  .sheet-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: #f7f9fd; border-bottom: 1px solid var(--line); }
-  .sheet-bar .tip { flex: 1; min-width: 150px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-  .sheet-body { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  .sheet-body .row .v { cursor: pointer; user-select: none; }
-  .sheet-body .row.hit { box-shadow: inset 4px 0 0 #f5b301; background: #fff9e5 !important; }
-  .sheet-body .row.sel { background: var(--accent-soft) !important; box-shadow: inset 4px 0 0 var(--accent); }
-  .sheet-body .row.sel .v::before { content: "☑ "; }
-  .sheet-body .row.copied { background: #e8f7f1 !important; box-shadow: inset 4px 0 0 var(--copy); }
-  .row .v.link { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
-  .recent { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 4px 12px; }
-  .recent[hidden] { display: none; }
-  .recent button { border: 1px solid var(--line); background: #fff; color: #3b4558; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  .recent button:hover { background: var(--accent-soft); border-color: #c9d8ff; }
-  .toast { z-index: 60; }
-  @media (max-width: 560px) { .modal { padding: 0; align-items: flex-end; } .sheet { max-height: 94vh; border-radius: 18px 18px 0 0; } }
-  /* 설치 안내 막대 */
+
+  /* ── 설치 안내 막대·알림 ── */
   .pwa-bar {
     position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30;
-    max-width: 520px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 14px;
-    box-shadow: 0 8px 28px rgba(20,30,60,.18); padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 10px;
+    max-width: 520px; margin: 0 auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 12px 12px 12px 14px; display: flex; align-items: center; gap: 10px;
   }
   .pwa-bar img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
   .pwa-bar .tx { flex: 1; font-size: 13.5px; line-height: 1.4; }
   .pwa-bar .tx b { display: block; font-size: 14.5px; }
-  .pwa-bar .x { background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px 6px; }
-  @supports (padding: max(0px)) { .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); } }
-  .tools { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-  .tools .sp { flex: 1; }
-  .dline { margin-top: 12px; text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
-  .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 700; padding: 2px 6px; cursor: pointer; }
-  .linkbtn:disabled { color: var(--muted); cursor: default; }
-
+  .pwa-bar .x { background: none; border: 0; color: var(--muted); font-size: 20px; padding: 4px 6px; }
   .toast {
-    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0;
-    background: #1c2434; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
-    transition: .2s; pointer-events: none; z-index: 20;
+    position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; max-width: calc(100vw - 32px); text-align: center;
+    background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-size: 14px;
+    transition: .2s; pointer-events: none; z-index: 70;
   }
-  .toast.show { opacity: .95; transform: translate(-50%, 0); }
+  .toast.show { opacity: .96; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
   @media (max-width: 560px) {
-    .search label { display: none; }
-    .search { padding: 10px; }
-    .cols, .row { grid-template-columns: 56px 1fr 80px; }
-    .cols.kw, .row.kw { grid-template-columns: 84px 1fr 80px; }
-    .row .t { padding: 12px 6px; }
-    .btn.small { padding: 0 8px; }
+    .omni label { display: none; }
+    .omni .btn { padding: 0 20px; }
+    .cols, .row { grid-template-columns: 46px 1fr 78px; }
+    .cols.kw, .row.kw { grid-template-columns: 78px 1fr 78px; }
+    .row .t { padding: 11px 6px; }
     .row .c { padding: 9px 4px; }
-    .result-head { gap: 8px 12px; }
+    .btn.small { padding: 0 9px; }
+    .result-head { position: static; padding: 12px 12px; }
+    .result-head h2 { flex-basis: 100%; font-size: 19px; }
+    .result-head .acts { margin-left: 0; width: 100%; justify-content: flex-end; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M9 9.5c2.6-.7 5.2-.3 7 1.2 1.8-1.5 4.4-1.9 7-1.2v12.8c-2.6-.7-5.2-.3-7 1.2-1.8-1.5-4.4-1.9-7-1.2z" fill="none" stroke="var(--accent-ink)" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 10.7v12.8" stroke="var(--accent-ink)" stroke-width="1.7"/></svg>
+    <div><h1>개역개정 성경찾기</h1><small>(순복음 Ver)</small></div>
+  </div>
   <div class="topbar" id="topbar" hidden>
     <span class="who" id="who"></span>
-    <button class="btn ghost small" id="btn-logout">로그아웃</button>
+    <button class="btn ghost small" id="btn-logout" type="button">로그아웃</button>
   </div>
-
-  <h1>개역개정 성경찾기 <span>(순복음 Ver)</span></h1>
+  <button class="iconbtn" id="btn-theme" type="button"></button>
+</header>
+<div class="wrap">
 
   <!-- 설정 필요 -->
   <section class="card auth center" id="view-config" hidden>
@@ -236,7 +260,7 @@
     <p class="note">파일 안의 <b>SUPABASE_URL</b> 과 <b>SUPABASE_KEY</b> 를<br>본인의 Supabase 값으로 바꿔 주세요.</p>
   </section>
 
-  <!-- 로그인 / 회원가입 -->
+  <!-- 로그인 / 회원가입 (LOGIN_REQUIRED = true 일 때만 사용) -->
   <section class="card auth" id="view-auth" hidden>
     <div class="tabs">
       <button type="button" id="tab-login" class="on">로그인</button>
@@ -249,7 +273,7 @@
         <input type="password" id="a-pw" autocomplete="current-password" placeholder="6자 이상"></label>
       <label class="field" id="pw2-wrap" hidden><span>비밀번호 확인</span>
         <input type="password" id="a-pw2" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력"></label>
-      <button class="btn full" id="auth-submit" type="submit">로그인</button>
+      <button class="btn primary full" id="auth-submit" type="submit">로그인</button>
       <p class="msg" id="auth-msg" role="status"></p>
       <div class="center"><button type="button" class="linkbtn" id="btn-forgot">비밀번호를 잊으셨나요?</button></div>
     </form>
@@ -262,7 +286,7 @@
     <form id="rec-form" novalidate>
       <label class="field"><span>새 비밀번호</span><input type="password" id="r-pw" autocomplete="new-password" placeholder="6자 이상"></label>
       <label class="field"><span>새 비밀번호 확인</span><input type="password" id="r-pw2" autocomplete="new-password"></label>
-      <button class="btn full" type="submit">비밀번호 변경</button>
+      <button class="btn primary full" type="submit">비밀번호 변경</button>
       <p class="msg" id="rec-msg" role="status"></p>
     </form>
   </section>
@@ -273,45 +297,48 @@
     <h3 style="margin:0 0 8px" id="pending-title">승인 대기 중입니다</h3>
     <p class="note" id="pending-text">관리자가 승인하면 사용할 수 있습니다.</p>
     <div style="display:flex;gap:8px;justify-content:center;margin-top:16px">
-      <button class="btn" id="btn-recheck">다시 확인</button>
-      <button class="btn ghost" id="btn-logout2">로그아웃</button>
+      <button class="btn primary" id="btn-recheck" type="button">다시 확인</button>
+      <button class="btn ghost" id="btn-logout2" type="button">로그아웃</button>
     </div>
   </section>
 
-  <!-- 본 화면 -->
+  <!-- 본 화면: 찾기 -->
   <main id="view-app" hidden>
-    <div class="maintabs" role="tablist">
-      <button type="button" id="mt-ref" class="on" role="tab">성경장절 찾기</button>
-      <button type="button" id="mt-kw" role="tab">성경내용찾기</button>
-    </div>
-    <div class="card search">
+    <div class="omni">
       <label for="q">키워드</label>
-      <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 창 1:1">
-      <button class="btn" id="btn-search">검색</button>
+      <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="예) 창 1:1  또는  사랑">
+      <button class="btn primary" id="btn-search" type="button">검색</button>
     </div>
-    <p class="hint" id="hint"></p>
+    <p class="hint" id="hint">
+      <b>장절</b>창 1:1<i>·</i>욥기 1:20-22<i>·</i>시 23<i>·</i>요 3:16,18<i>·</i>창 1-3<br>
+      <b>단어</b>사랑<i>·</i>믿음 소망 (모든 단어가 들어간 구절)<i>·</i>야훼 이름
+    </p>
     <div class="recent" id="recent" hidden></div>
     <div class="kbrow" id="kbrow" hidden><label class="chk"><input type="checkbox" id="o-kb"> 앱내 키보드 사용</label></div>
 
     <div class="card result" id="result">
       <div class="result-head">
         <h2 id="r-title">&nbsp;</h2>
-        <label class="chk"><input type="checkbox" id="o-colon"> 1:1 형식으로 표시</label>
-        <label class="chk"><input type="checkbox" id="o-verse"> 절 표시</label>
-        <button class="btn ghost small" id="btn-chapter" hidden>같은 장 다른 절</button>
-        <button class="btn copy small" id="btn-copyall">전체 복사</button>
+        <div class="opts">
+          <label class="chk"><input type="checkbox" id="o-colon"> 1:1 형식으로 표시</label>
+          <label class="chk"><input type="checkbox" id="o-verse"> 절 표시</label>
+        </div>
+        <div class="acts">
+          <button class="btn ghost small" id="btn-chapter" type="button" hidden>같은 장 다른 절</button>
+          <button class="btn primary small" id="btn-copyall" type="button">전체 복사</button>
+        </div>
       </div>
       <div class="cols" id="cols"><div>절</div><div>말씀 내용</div><div>복사</div></div>
       <div id="rows"></div>
-      <div class="more" id="more" hidden><button class="btn ghost" id="btn-more">더 보기</button></div>
+      <div class="more" id="more" hidden><button class="btn" id="btn-more" type="button">더 보기</button></div>
     </div>
 
     <div class="tools">
-      <button class="btn ghost small" id="btn-prev">◀ 이전 장</button>
-      <button class="btn ghost small" id="btn-next">다음 장 ▶</button>
+      <button class="btn ghost small" id="btn-prev" type="button">◀ 이전 장</button>
+      <button class="btn ghost small" id="btn-next" type="button">다음 장 ▶</button>
       <span class="sp"></span>
-      <button class="btn ghost small" id="btn-fsdown" aria-label="글자 작게">A-</button>
-      <button class="btn ghost small" id="btn-fsup" aria-label="글자 크게">A+</button>
+      <button class="btn ghost small" id="btn-fsdown" type="button" aria-label="글자 작게">A-</button>
+      <button class="btn ghost small" id="btn-fsup" type="button" aria-label="글자 크게">A+</button>
     </div>
     <div class="dline"><span id="data-status"></span><button class="linkbtn" id="btn-sync" type="button">↻ 말씀 다시 받기</button></div>
   </main>
@@ -326,9 +353,9 @@
     </div>
     <div class="sheet-bar">
       <span class="tip" id="ch-tip">절 번호를 누르면 여러 절을 골라 한 번에 복사할 수 있어요.</span>
-      <button class="btn small" id="ch-copysel" type="button" hidden>선택한 절 복사</button>
+      <button class="btn primary small" id="ch-copysel" type="button" hidden>선택한 절 복사</button>
       <button class="btn ghost small" id="ch-clearsel" type="button" hidden>선택 해제</button>
-      <button class="btn copy small" id="ch-copyall" type="button">장 전체 복사</button>
+      <button class="btn primary small" id="ch-copyall" type="button">장 전체 복사</button>
     </div>
     <div class="sheet-body" id="ch-body"></div>
   </div>
@@ -337,8 +364,8 @@
 <div class="pwa-bar" id="pwa-bar" hidden>
   <img src="icon-192.png" alt="">
   <div class="tx" id="pwa-text"></div>
-  <button class="btn small" id="pwa-install" hidden>설치</button>
-  <button class="x" id="pwa-close" aria-label="닫기">×</button>
+  <button class="btn primary small" id="pwa-install" type="button" hidden>설치</button>
+  <button class="x" id="pwa-close" type="button" aria-label="닫기">×</button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -351,6 +378,9 @@
    ═══════════════════════════════════════════════════════════════════ */
 const SUPABASE_URL = "https://qqmebndptbrvlzlkklxn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_OPDTpDVMK7xwzLcArD7xNw_lWpkXl6x";
+// ★ 로그인 사용 여부.  false = 로그인 없이 바로 사용 (임시)  /  true = 로그인·승인 필요 (원래 방식)
+//   false 로 쓰려면 Supabase 의 biblefind 테이블에 '비로그인(anon) 읽기' 정책이 있어야 합니다.
+const LOGIN_REQUIRED = false;
 const BIBLE_TABLE = "biblefind";
 const MEMBER_TABLE = "bible_members";
 
@@ -508,6 +538,7 @@ async function refreshSession() {
   return refreshing;
 }
 async function getToken() {
+  if (!LOGIN_REQUIRED) return null;               // 로그인 없이 사용: 토큰 없이 공개 키(anon)로만 조회
   if (!session) throw new ApiError("로그인이 필요합니다.", 401);
   if (session.expires_at - 60 < Date.now() / 1000) await refreshSession();
   return session.access_token;
@@ -519,12 +550,12 @@ async function restRes(pathQuery, extra = {}, retry = true) {
   let res;
   try {
     res = await fetch(API + "/rest/v1/" + pathQuery, {
-      headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + token, Accept: "application/json", ...extra }, signal: sig(30000),
+      headers: { apikey: SUPABASE_KEY, ...(token ? { Authorization: "Bearer " + token } : {}), Accept: "application/json", ...extra }, signal: sig(30000),
     });
   } catch (e) {
     throw new ApiError("서버에 연결할 수 없습니다.\n인터넷 연결과 SUPABASE_URL 을 확인해 주세요.", 0);
   }
-  if (res.status === 401 && retry) { await refreshSession(); return restRes(pathQuery, extra, false); }
+  if (res.status === 401 && retry && LOGIN_REQUIRED) { await refreshSession(); return restRes(pathQuery, extra, false); }
   if (!res.ok) {
     let d = null; try { d = await res.json(); } catch (e) {}
     const code = d && d.code;
@@ -767,43 +798,35 @@ async function searchText(query, cap = KW_CAP) {
 }
 
 /* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
-const settings = Object.assign({ colon: false, verse: false, fs: 17, tab: "ref", kbOn: false }, store.get("bf_settings") || {});
-if (settings.tab !== "ref" && settings.tab !== "kw") settings.tab = "ref";
+const settings = Object.assign({ colon: false, verse: false, fs: 17, kbOn: false, theme: "light" }, store.get("bf_settings") || {});
 const saveSettings = () => store.set("bf_settings", settings);
 let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
 let nav = null;         // {book, chapter}
 let reqId = 0;
 let searchHistory = []; let histPos = 0;
 const MORE = 200;       // 단어 검색 결과를 한 번에 보여 주는 개수
-// 탭별로 결과/기록/입력값을 따로 보관 (탭을 오가도 각자 유지됨)
-const newTab = () => ({ result: null, nav: null, history: [], histPos: 0, q: "" });
-let tabs = { ref: newTab(), kw: newTab() };
-let cur = settings.tab;
-const TAB_TEXT = {
-  ref: { ph: "예) 창 1:1", hint: "예) 창 1:1 &nbsp;|&nbsp; 욥기 1:20-22 &nbsp;|&nbsp; 시 23 &nbsp;|&nbsp; 요 3:16,18 &nbsp;|&nbsp; 창 1-3",
-         empty: "성경 구절을 입력하고 검색해 보세요." },
-  kw:  { ph: "예) 사랑", hint: "예) 사랑 &nbsp;|&nbsp; 믿음 소망 (띄어쓰기로 구분한 단어를 모두 포함한 구절) &nbsp;|&nbsp; 야훼 이름",
-         empty: "찾고 싶은 단어를 입력하고 검색해 보세요. 그 단어가 들어간 모든 구절을 보여 드립니다." },
+const EMPTY_MSG = "성경 구절(창 1:1)이나 단어(사랑)를 입력하고 검색해 보세요.";
+const EXAMPLES = ["창 1:1", "시 23", "요 3:16", "롬 8:1-2", "사랑", "믿음 소망"];
+function resetState() { result = null; nav = null; searchHistory = []; histPos = 0; $("#q").value = ""; resetComp(); render(); renderRecent(); }
+
+/* 화면 색 (밝게 → 어둡게 → 세피아) */
+const THEMES = ["light", "dark", "sepia"];
+const THEME_NAME = { light: "밝게", dark: "어둡게", sepia: "세피아" };
+const THEME_BG = { light: "#F2F4F7", dark: "#0D121A", sepia: "#EDE4D0" };
+const THEME_IC = {
+  light: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/>',
+  dark: '<path d="M20 14.2A8 8 0 0 1 9.8 4 8 8 0 1 0 20 14.2z"/>',
+  sepia: '<path d="M5 4.5C5 3.7 5.7 3 6.5 3H19v15H6.5C5.7 18 5 18.7 5 19.5z"/><path d="M5 19.5C5 20.3 5.7 21 6.5 21H19"/>',
 };
-function saveTabState() { tabs[cur] = { result, nav, history: searchHistory, histPos, q: $("#q").value }; }
-function loadTabState() {
-  const s = tabs[cur]; result = s.result; nav = s.nav; searchHistory = s.history; histPos = s.histPos; $("#q").value = s.q;
-  resetComp();
+function applyTheme() {
+  if (!THEMES.includes(settings.theme)) settings.theme = "light";
+  const t = settings.theme;
+  if (t === "light") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = THEME_BG[t];
+  const b = $("#btn-theme");
+  if (b) { b.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${THEME_IC[t]}</svg>`; b.title = `화면 색: ${THEME_NAME[t]} (누르면 바뀝니다)`; b.setAttribute("aria-label", b.title); }
 }
-function applyTabUI() {
-  $("#mt-ref").classList.toggle("on", cur === "ref"); $("#mt-kw").classList.toggle("on", cur === "kw");
-  $("#mt-ref").setAttribute("aria-selected", cur === "ref"); $("#mt-kw").setAttribute("aria-selected", cur === "kw");
-  $("#q").placeholder = TAB_TEXT[cur].ph; $("#hint").innerHTML = TAB_TEXT[cur].hint;
-  $("#btn-prev").hidden = cur === "kw"; $("#btn-next").hidden = cur === "kw";
-  render(); renderRecent();
-}
-function switchTab(name) {
-  if (name === cur) return;
-  saveTabState(); cur = name; settings.tab = name; saveSettings();
-  reqId++;                          // 진행 중이던 조회 결과는 버림
-  loadTabState(); applyTabUI(); window.scrollTo({ top: 0 });
-}
-function resetTabs() { tabs = { ref: newTab(), kw: newTab() }; loadTabState(); applyTabUI(); }
+function nextTheme() { settings.theme = THEMES[(THEMES.indexOf(settings.theme) + 1) % THEMES.length]; saveSettings(); applyTheme(); toast(`화면 색: ${THEME_NAME[settings.theme]}`); }
 
 function applyFs() { document.documentElement.style.setProperty("--fs", settings.fs + "px"); }
 // 모바일(터치 기기)에서는 복사 형식이 '[창세기 1:1] 말씀' 한 줄 / 여러 절은 '[창세기 1:1-2]' 제목 + 번호 줄
@@ -865,8 +888,13 @@ function render() {
   const cols = $("#cols");
   if (!result) {
     $("#r-title").textContent = "\u00a0";
-    const e = document.createElement("div"); e.className = "empty"; e.textContent = TAB_TEXT[cur].empty; rowsEl.appendChild(e);
+    cols.className = "cols"; cols.children[0].textContent = "절";
+    const e = document.createElement("div"); e.className = "empty"; e.append(EMPTY_MSG);
+    const eg = document.createElement("div"); eg.className = "eg";
+    EXAMPLES.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.addEventListener("click", () => { $("#q").value = x; doSearch(); }); eg.appendChild(b); });
+    e.appendChild(eg); rowsEl.appendChild(e);
     $("#btn-prev").disabled = true; $("#btn-next").disabled = true; $("#btn-chapter").hidden = true;
+    $("#btn-prev").hidden = false; $("#btn-next").hidden = false;
     return;
   }
   $("#r-title").textContent = curTitle();
@@ -876,6 +904,7 @@ function render() {
   if (!result.shown) result.shown = result.rows.length;
   appendRows(0, Math.min(result.shown, result.rows.length));
   const on = !!nav;
+  $("#btn-prev").hidden = kw; $("#btn-next").hidden = kw;          // 단어 검색 결과에서는 이전/다음 장 버튼을 숨김
   $("#btn-prev").disabled = !on; $("#btn-next").disabled = !on;
   $("#btn-chapter").hidden = !(result.mode === "ref" && result.rows.length);
 }
@@ -900,16 +929,14 @@ function showMessage(msg, action) {
   const box = document.createElement("div"); box.className = "error-box"; box.textContent = msg;
   if (action) {
     const wrap = document.createElement("div"); wrap.className = "act";
-    const b = document.createElement("button"); b.className = "btn"; b.textContent = action.label;
+    const b = document.createElement("button"); b.className = "btn primary"; b.textContent = action.label;
     b.addEventListener("click", action.fn); wrap.appendChild(b); box.appendChild(wrap);
   }
   $("#rows").replaceChildren(box);
-  $("#btn-prev").disabled = true; $("#btn-next").disabled = true;
+  $("#btn-prev").disabled = true; $("#btn-next").disabled = true; $("#btn-chapter").hidden = true;
+  $("#btn-prev").hidden = false; $("#btn-next").hidden = false;
 }
 
-function goKeywordSearch(q) {                // 장절 탭에서 '단어 검색으로 보내기'
-  switchTab("kw"); $("#q").value = q; doSearch();
-}
 // 한글 입력(IME)으로 조합 중인 글자가 있을 때 blur 하면 마지막 글자가 한 번 더 붙는 문제가 있어서,
 // 포커스를 빼면서 입력칸의 내용이 바뀌면 원래 내용으로 되돌린다.
 function blurKeepText() {
@@ -918,6 +945,10 @@ function blurKeepText() {
   const fix = () => { if (document.activeElement !== q && q.value !== v) q.value = v; };   // 사용자가 다시 입력칸을 눌렀다면 건드리지 않음
   fix(); setTimeout(fix, 0); setTimeout(fix, 120);
 }
+function revealResult() {            // 결과가 화면 아래쪽에 있으면 제목 바로 아래로 끌어올림
+  const el = $("#result"), top = el.getBoundingClientRect().top;
+  if (top > window.innerHeight * 0.45) window.scrollTo({ top: Math.max(0, top + window.scrollY - $(".top").offsetHeight - 8) });
+}
 async function doSearch() {
   const q = $("#q").value.trim();
   if (!q) return;
@@ -925,13 +956,8 @@ async function doSearch() {
   histPos = searchHistory.length; renderRecent();
   const id = ++reqId;
   try {
-    if (cur === "ref") {
-      const parsed = parseRef(q);
-      if (!parsed) {
-        showMessage(`'${q}'은(는) 성경 구절 형식이 아닙니다.\n'책이름 장:절' 형식으로 입력해 주세요.  (예: 창 1:1 / 욥 1:20-22 / 시 23)\n\n단어로 찾으려면 '성경내용찾기' 탭을 이용하세요.`,
-          { label: `'성경내용찾기'에서 '${q}' 검색`, fn: () => goKeywordSearch(q) });
-        return;
-      }
+    const parsed = parseRef(q);                     // 성경 장절 형식이면 장절 조회, 아니면 단어 검색
+    if (parsed) {
       const { book, segs, label, label2 } = parsed;
       const mx = maxChapter.get(book);
       if (Math.min(...segs.map(s => Math.floor(s[0] / 1000))) > mx) {
@@ -955,7 +981,7 @@ async function doSearch() {
       nav = null;
     }
     render();
-    window.scrollTo({ top: 0 });
+    revealResult();
     blurKeepText();                // 다음에 입력칸을 누르면 내용이 지워지도록
   } catch (e) {
     if (id !== reqId) return;
@@ -993,8 +1019,7 @@ function bindApp() {
     }
   });
   $("#btn-search").addEventListener("click", doSearch);
-  $("#mt-ref").addEventListener("click", () => switchTab("ref"));
-  $("#mt-kw").addEventListener("click", () => switchTab("kw"));
+  $("#btn-theme").addEventListener("click", nextTheme);
   $("#btn-more").addEventListener("click", showMore);
   $("#btn-sync").addEventListener("click", async () => {
     const b = $("#btn-sync"); b.disabled = true;
@@ -1071,7 +1096,7 @@ async function afterLogin() {
 }
 async function doLogout(silent, why) {
   try { if (session) await authCall("/logout", { token: session.access_token }); } catch (e) {}
-  closeChapter(); clearSession(); cache.clear(); resetTabs();
+  closeChapter(); clearSession(); cache.clear(); resetState();
   if (!silent) clearLocalData();
   $("#a-pw").value = ""; $("#a-pw2").value = "";
   showView("auth"); setMode("login");
@@ -1449,7 +1474,7 @@ function initPwa() {
 /* ═════════════════════════  시작  ═════════════════════════ */
 let recoveryToken = null;
 async function start() {
-  applyFs(); bindAuth(); bindApp(); applyTabUI(); initKb(); initPwa();
+  applyFs(); applyTheme(); bindAuth(); bindApp(); render(); renderRecent(); initKb(); initPwa();
   if (SUPABASE_URL.includes("여기에") || SUPABASE_KEY.includes("여기에")) { showView("config"); return; }
 
   // 비밀번호 재설정 메일 링크로 들어온 경우 (#access_token=...&type=recovery)
@@ -1458,6 +1483,12 @@ async function start() {
     recoveryToken = hash.get("access_token");
     try { window.history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     showView("recover"); return;
+  }
+  if (!LOGIN_REQUIRED) {                           // 로그인 없이 바로 사용
+    document.body.classList.add("nologin");
+    showView("app"); if (!kbCapable()) $("#q").focus();
+    ensureData().catch(() => {});                  // 저장된 말씀이 있으면 즉시 사용, 없으면 처음 한 번 받기
+    return;
   }
   if (session) {
     // 이 기기에 말씀이 저장되어 있으면 기다리지 않고 바로 열고, 로그인/승인 확인은 뒤에서 한다 (오프라인·불안정한 연결에서도 즉시 사용)
