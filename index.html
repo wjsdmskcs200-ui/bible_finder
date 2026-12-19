@@ -177,6 +177,8 @@
   .row.sel .v::before { content: none; }
   .row .v.link { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
   mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 .1em; }
+  .result.is-empty .result-head, .result.is-empty .cols { display: none; }
+  .result.is-empty .empty { padding: 28px 16px 26px; }
   .empty { padding: 40px 16px 36px; text-align: center; color: var(--muted); }
   .empty .eg { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
   .error-box { padding: 24px 18px; color: var(--danger); white-space: pre-line; }
@@ -927,6 +929,7 @@ function appendRows(from, to) {
 function render() {
   const rowsEl = $("#rows"); rowsEl.replaceChildren(); $("#more").hidden = true;
   const cols = $("#cols");
+  $("#result").classList.toggle("is-empty", !result);   // 검색 전에는 토글·버튼·표 머리를 숨겨 빈 공간을 줄임
   if (!result) {
     $("#r-title").textContent = "\u00a0";
     cols.className = "cols"; cols.children[0].textContent = "절";
