@@ -2,7 +2,7 @@
    - 앱 화면(HTML/아이콘)만 보관해서 설치/오프라인 실행을 지원합니다.
    - Supabase(로그인·말씀 데이터) 같은 외부 요청은 절대 가로채거나 저장하지 않습니다.
    - 화면 코드를 고쳐 다시 배포하면, 앱을 한 번 열어 둔 뒤 그다음 실행부터 새 버전이 반영됩니다. (아래 VERSION 은 바꾸지 않아도 됨) */
-const VERSION = "v11";
+const VERSION = "v12";
 const CACHE = "bible-finder-" + VERSION;
 const SHELL = ["./", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 

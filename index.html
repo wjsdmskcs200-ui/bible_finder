@@ -288,7 +288,7 @@
 <header class="top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M9 9.5c2.6-.7 5.2-.3 7 1.2 1.8-1.5 4.4-1.9 7-1.2v12.8c-2.6-.7-5.2-.3-7 1.2-1.8-1.5-4.4-1.9-7-1.2z" fill="none" stroke="var(--accent-ink)" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 10.7v12.8" stroke="var(--accent-ink)" stroke-width="1.7"/></svg>
-    <div><h1><span id="app-ver">개역개정</span> 성경찾기</h1><small>(순복음 Ver)</small></div>
+    <div><h1><span id="app-ver">개역개정</span> <span id="app-suf">성경찾기</span></h1><small>(순복음 Ver)</small></div>
   </div>
   <div class="topbar" id="topbar" hidden>
     <span class="who" id="who"></span>
@@ -707,6 +707,7 @@ const LOCAL_DB = "bible-finder-data", LOCAL_STORE = "kv";
 const VERSIONS = [
   { id: "knkrv", name: "개역개정", table: "biblefind",  key: "verses-v1",       extra: "",                  cols: "book_no,chapter,verse,text" },
   { id: "knrsv", name: "새번역",   table: "bible_text", key: "verses-knrsv-v1", extra: "&version=eq.knrsv", cols: "book_no,chapter,verse,text,note" },
+  { id: "keasym", name: "쉬운말성경", table: "bible_text", key: "verses-keasym-v1", extra: "&version=eq.keasym", cols: "book_no,chapter,verse,text" },
 ];
 let curVer = VERSIONS.find(v => v.id === ((store.get("bf_settings") || {}).ver)) || VERSIONS[0];
 const STALE_MS = 14 * 24 * 3600 * 1000;
@@ -739,7 +740,9 @@ let dataPromise = null, dlWaiting = false;
 const cache = new Map();         // (예전 코드 호환용)
 
 const savedMsg = n => `${curVer.name} 말씀 ${n.toLocaleString()}절이 이 기기에 저장되어 있습니다`;
-function showVerName() { const e = $("#app-ver"); if (e) e.textContent = curVer.name; }   // 제목의 번역본 이름
+function showVerName() {      // 제목의 번역본 이름 ("쉬운말성경 찾기"처럼 '성경'이 겹치지 않게)
+  const e = $("#app-ver"), s = $("#app-suf"); if (e) e.textContent = curVer.name; if (s) s.textContent = curVer.name.endsWith("성경") ? "찾기" : "성경찾기";
+}   // 제목의 번역본 이름
 function setStatus(text) { const el = $("#data-status"); if (el) el.textContent = text; }
 function setData(d) {
   data = d; chapterIdx.clear();
