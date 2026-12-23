@@ -139,6 +139,13 @@
   .rchip .x:hover { color: var(--danger); }
   .rclear { border: 0; background: none; color: var(--danger); font-size: 12.5px; font-weight: 600; padding: 0 8px; min-height: 34px; }
   .rclear:hover { text-decoration: underline; }
+  .verrow { display: flex; align-items: center; gap: 8px; margin: 12px 2px 0; }
+  .verrow label { font-weight: 600; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .selwrap { position: relative; display: inline-flex; }
+  .selwrap::after { content: ""; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-72%) rotate(45deg); pointer-events: none; }
+  .verrow select { appearance: none; -webkit-appearance: none; height: 38px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; padding: 0 38px 0 16px; cursor: pointer; }
+  .verrow select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .verrow select:disabled { opacity: .6; cursor: progress; }
   .kbrow { margin: 0 2px 12px; }
   .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
   .chk input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; margin: 0; }
@@ -281,7 +288,7 @@
 <header class="top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M9 9.5c2.6-.7 5.2-.3 7 1.2 1.8-1.5 4.4-1.9 7-1.2v12.8c-2.6-.7-5.2-.3-7 1.2-1.8-1.5-4.4-1.9-7-1.2z" fill="none" stroke="var(--accent-ink)" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 10.7v12.8" stroke="var(--accent-ink)" stroke-width="1.7"/></svg>
-    <div><h1>개역개정 성경찾기</h1><small>(순복음 Ver)</small></div>
+    <div><h1><span id="app-ver">개역개정</span> 성경찾기</h1><small>(순복음 Ver)</small></div>
   </div>
   <div class="topbar" id="topbar" hidden>
     <span class="who" id="who"></span>
@@ -347,6 +354,7 @@
       <input id="q" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="예) 창 1:1  또는  사랑">
       <button class="btn primary" id="btn-search" type="button">검색</button>
     </div>
+    <div class="verrow"><label for="o-ver">번역본</label><span class="selwrap"><select id="o-ver" aria-label="번역본 선택"></select></span></div>
     <p class="hint" id="hint">
       <b>장절</b>창 1:1<i>·</i>욥기 1:20-22<i>·</i>시 23<i>·</i>요 3:16,18<i>·</i>창 1-3<br>
       <b>단어</b>사랑<i>·</i>믿음 소망 (모든 단어가 들어간 구절)<i>·</i>야훼 이름<br>
@@ -694,7 +702,13 @@ function parseRest(book, rest) {
    - 처음 한 번만 내려받고, 다음부터는 저장된 데이터를 즉시 사용합니다.
    - 앱을 열 때 서버의 구절 수를 확인해서 달라졌으면 자동으로 다시 받고, 14일이 지나도 다시 받습니다.
    - "다시 받기" 버튼으로 언제든 직접 새로 받을 수 있습니다. 로그아웃하면 기기에 저장된 말씀도 지웁니다. */
-const LOCAL_DB = "bible-finder-data", LOCAL_STORE = "kv", LOCAL_KEY = "verses-v1";
+const LOCAL_DB = "bible-finder-data", LOCAL_STORE = "kv";
+/* ── 번역본 목록 ──  번역본을 늘리려면 Supabase bible_text 테이블에 version 값으로 올린 뒤 여기에 한 줄만 추가하면 됩니다. */
+const VERSIONS = [
+  { id: "knkrv", name: "개역개정", table: "biblefind",  key: "verses-v1",       extra: "",                  cols: "book_no,chapter,verse,text" },
+  { id: "knrsv", name: "새번역",   table: "bible_text", key: "verses-knrsv-v1", extra: "&version=eq.knrsv", cols: "book_no,chapter,verse,text,note" },
+];
+let curVer = VERSIONS.find(v => v.id === ((store.get("bf_settings") || {}).ver)) || VERSIONS[0];
 const STALE_MS = 14 * 24 * 3600 * 1000;
 const idb = {
   open() {
@@ -724,27 +738,30 @@ const chapterIdx = new Map();    // "책:장" -> [{verse, text}]
 let dataPromise = null, dlWaiting = false;
 const cache = new Map();         // (예전 코드 호환용)
 
+const savedMsg = n => `${curVer.name} 말씀 ${n.toLocaleString()}절이 이 기기에 저장되어 있습니다`;
+function showVerName() { const e = $("#app-ver"); if (e) e.textContent = curVer.name; }   // 제목의 번역본 이름
 function setStatus(text) { const el = $("#data-status"); if (el) el.textContent = text; }
 function setData(d) {
   data = d; chapterIdx.clear();
   for (const r of d.rows) {
     const k = r.b + ":" + r.c; let a = chapterIdx.get(k);
     if (!a) chapterIdx.set(k, a = []);
-    a.push({ verse: r.v, text: r.t });
+    a.push({ verse: r.v, text: r.t, note: r.n || "" });
   }
-  setStatus(`말씀 ${d.rows.length.toLocaleString()}절이 이 기기에 저장되어 있습니다`);
+  setStatus(savedMsg(d.rows.length));
 }
-async function restCount() {      // 서버에 있는 구절 수 (읽을 수 없으면 null)
-  const res = await restRes(`${BIBLE_TABLE}?select=book_no&limit=1`, { Prefer: "count=exact" });
+async function restCount(ver = curVer) {      // 서버에 있는 구절 수 (읽을 수 없으면 null)
+  const res = await restRes(`${ver.table}?select=book_no${ver.extra}&limit=1`, { Prefer: "count=exact" });
   const m = (res.headers.get("Content-Range") || "").match(/\/(\d+)$/);
   return m ? +m[1] : null;
 }
-const NO_DATA_MSG = "말씀 데이터를 읽어 오지 못했습니다.\n관리자 승인 여부와 biblefind 읽기 정책(setup_auth.sql)을 확인해 주세요.";
-async function downloadData() {
-  const PAGE = 1000, Q = `${BIBLE_TABLE}?select=book_no,chapter,verse,text&order=book_no.asc,chapter.asc,verse.asc`;
-  const progress = txt => { setStatus(txt); if (dlWaiting) $("#r-title").textContent = txt; };
+const NO_DATA_MSG = "말씀 데이터를 읽어 오지 못했습니다.\n해당 번역본이 Supabase 에 올라가 있는지, 읽기 정책이 있는지 확인해 주세요.";
+async function downloadData(ver = curVer) {
+  const PAGE = 1000, Q = `${ver.table}?select=${ver.cols}${ver.extra}&order=book_no.asc,chapter.asc,verse.asc`;
+  const stale = () => ver !== curVer;
+  const progress = txt => { if (stale()) return; setStatus(txt); if (dlWaiting) $("#r-title").textContent = txt; };
   let total = null;
-  try { total = await restCount(); } catch (e) { if (e.status === 401 || e.status === 0) throw e; }
+  try { total = await restCount(ver); } catch (e) { if (e.status === 401 || e.status === 0) throw e; }
   let rowsRaw = [];
   if (total === 0) throw new ApiError(NO_DATA_MSG, 0);
   if (total) {                     // 구절 수를 알면 4개씩 동시에 받음
@@ -752,51 +769,60 @@ async function downloadData() {
     const worker = async () => {
       while (next < pages) {
         const pg = next++; parts[pg] = await rest(`${Q}&limit=${PAGE}&offset=${pg * PAGE}`);
-        progress(`말씀 내려받는 중… ${Math.round(++done / pages * 100)}%  (처음 한 번만 받습니다)`);
+        progress(`${ver.name} 말씀 내려받는 중… ${Math.round(++done / pages * 100)}%  (처음 한 번만 받습니다)`);
       }
     };
-    progress("말씀 내려받는 중… 0%  (처음 한 번만 받습니다)");
+    progress(`${ver.name} 말씀 내려받는 중… 0%  (처음 한 번만 받습니다)`);
     await Promise.all(Array.from({ length: Math.min(4, pages) }, worker));
     rowsRaw = parts.flat();
   } else {                         // 구절 수를 알 수 없으면 차례로 받음
     for (let off = 0; ; off += PAGE) {
       const rows = await rest(`${Q}&limit=${PAGE}&offset=${off}`);
-      rowsRaw.push(...rows); progress(`말씀 내려받는 중… ${rowsRaw.length.toLocaleString()}절`);
+      rowsRaw.push(...rows); progress(`${ver.name} 말씀 내려받는 중… ${rowsRaw.length.toLocaleString()}절`);
       if (rows.length < PAGE) break;
     }
   }
   if (!rowsRaw.length) throw new ApiError(NO_DATA_MSG, 0);
-  return { rows: rowsRaw.map(r => ({ b: r.book_no, c: r.chapter, v: r.verse, t: r.text })), savedAt: Date.now() };
+  return { rows: rowsRaw.map(r => ({ b: r.book_no, c: r.chapter, v: r.verse, t: r.text, n: r.note || "" })), savedAt: Date.now() };
 }
-async function saveLocal(d) {
-  try { await idb.set(LOCAL_KEY, { savedAt: d.savedAt, rows: d.rows.map(r => [r.b, r.c, r.v, r.t]) }); } catch (e) {}
+async function saveLocal(d, ver = curVer) {
+  try { await idb.set(ver.key, { savedAt: d.savedAt, rows: d.rows.map(r => [r.b, r.c, r.v, r.t, r.n || ""]) }); } catch (e) {}
 }
-async function loadLocal() {
+async function loadLocal(ver = curVer) {
   try {
-    const s = await idb.get(LOCAL_KEY);
-    if (s && Array.isArray(s.rows) && s.rows.length > 1000) return { savedAt: s.savedAt || 0, rows: s.rows.map(a => ({ b: a[0], c: a[1], v: a[2], t: a[3] })) };
+    const s = await idb.get(ver.key);
+    if (s && Array.isArray(s.rows) && s.rows.length > 1000) return { savedAt: s.savedAt || 0, rows: s.rows.map(a => ({ b: a[0], c: a[1], v: a[2], t: a[3], n: a[4] || "" })) };
   } catch (e) {}
   return null;
 }
 async function refreshData(why) {   // 서버에서 새로 받아 교체 (실패해도 기존 데이터는 그대로)
-  const d = await downloadData(); setData(d); await saveLocal(d);
+  const ver = curVer;
+  const d = await downloadData(ver); if (ver !== curVer) return;
+  setData(d); await saveLocal(d, ver);
   if (why) toast(why);
 }
 async function checkUpdate() {      // 백그라운드: 서버 구절 수/저장 날짜 확인
+  const ver = curVer;
   try {
-    const total = await restCount();
+    const total = await restCount(ver);
+    if (ver !== curVer || !data) return;
     const stale = Date.now() - (data.savedAt || 0) > STALE_MS;
     if ((total && total !== data.rows.length) || stale) await refreshData("말씀 데이터를 최신으로 업데이트했습니다.");
-  } catch (e) { setStatus(`말씀 ${data.rows.length.toLocaleString()}절 저장됨 (서버에 연결하지 못해 확인은 건너뜁니다)`); }
+  } catch (e) { if (ver === curVer && data) setStatus(`${ver.name} 말씀 ${data.rows.length.toLocaleString()}절 저장됨 (서버에 연결하지 못해 확인은 건너뜁니다)`); }
 }
 function ensureData() {
   if (data) return Promise.resolve(data);
   if (!dataPromise) {
-    dataPromise = (async () => {
-      const saved = await loadLocal();
+    const ver = curVer;
+    const pr = (async () => {
+      const saved = await loadLocal(ver);
+      if (ver !== curVer) return data;
       if (saved) { setData(saved); setTimeout(checkUpdate, 50); return data; }   // 저장된 데이터가 있으면 즉시 사용
-      const d = await downloadData(); setData(d); await saveLocal(d); return d;
-    })().catch(e => { dataPromise = null; setStatus(""); throw e; });
+      const d = await downloadData(ver);
+      if (ver !== curVer) return data;
+      setData(d); await saveLocal(d, ver); return d;
+    })().catch(e => { if (dataPromise === pr) { dataPromise = null; setStatus(""); } throw e; });
+    dataPromise = pr;
   }
   return dataPromise;
 }
@@ -807,7 +833,7 @@ async function waitData() {         // 검색 중에 아직 받는 중이면 진
 }
 function clearLocalData() {
   data = null; dataPromise = null; chapterIdx.clear(); setStatus("");
-  idb.del(LOCAL_KEY).catch(() => {});
+  VERSIONS.forEach(v => idb.del(v.key).catch(() => {}));
 }
 
 /* ── 구절 가져오기 (기기에 저장된 말씀에서) ── */
@@ -839,7 +865,7 @@ async function searchText(query, cap = KW_CAP) {
 }
 
 /* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
-const settings = Object.assign({ colon: false, fs: 17, kbOn: false, theme: "light" }, store.get("bf_settings") || {});
+const settings = Object.assign({ colon: false, fs: 17, kbOn: false, theme: "light", ver: "knkrv" }, store.get("bf_settings") || {});
 const saveSettings = () => store.set("bf_settings", settings);
 let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
 let nav = null;         // {book, chapter}
@@ -1065,7 +1091,7 @@ async function doSearch() {
       const { rows, capped } = await searchText(q);
       if (id !== reqId) return;
       if (!rows.length) { showMessage(`'${q}'이(가) 들어간 말씀이 없습니다.\n단어를 바꾸거나 띄어쓰기로 나눈 단어를 줄여 보세요.`); return; }
-      result = { mode: "kw", title: `'${q}' 검색 결과 ${rows.length.toLocaleString()}개` + (capped ? ` (최대 ${KW_CAP.toLocaleString()}개까지)` : ""),
+      result = { mode: "kw", q, title: `'${q}' 검색 결과 ${rows.length.toLocaleString()}개` + (capped ? ` (최대 ${KW_CAP.toLocaleString()}개까지)` : ""),
                  rows, multi: true, copied: new Set(), sel: new Set(), shown: MORE,
                  terms: [...new Set(q.split(/\s+/).filter(Boolean).map(applyRepl))] };
       nav = null;
@@ -1078,6 +1104,38 @@ async function doSearch() {
     if (e.status === 401) { await doLogout(true, e.message); return; }
     showMessage(e.message || String(e));
   }
+}
+async function refetchResult() {      // 번역본을 바꾼 뒤, 보고 있던 결과를 새 번역본으로 다시 보여 줌
+  if (!result) return;
+  const id = ++reqId;
+  if (result.mode === "kw") { if (result.q) { $("#q").value = result.q; await doSearch(); } return; }
+  const keys = result.rows.map(r => r.chapter * 1000 + r.verse).sort((x, y) => x - y), segs = [];
+  for (const k of keys) { const s = segs[segs.length - 1]; if (s && k === s[1] + 1) s[1] = k; else segs.push([k, k]); }
+  const rows = await fetchRef(result.book, segs);
+  if (id !== reqId) return;
+  if (!rows.length) { showMessage("이 번역본에서는 해당 구절을 찾을 수 없습니다."); return; }
+  result.rows = rows; result.copied.clear(); result.sel.clear(); render();
+}
+async function setVersion(id) {
+  const v = VERSIONS.find(x => x.id === id), prev = curVer; if (!v || v === prev) return;
+  const sel = $("#o-ver");
+  closeChapter();
+  curVer = v; settings.ver = v.id; saveSettings(); showVerName();
+  data = null; dataPromise = null; chapterIdx.clear(); setStatus(`${v.name} 말씀을 불러오는 중…`);
+  if (sel) sel.disabled = true;
+  try {
+    dlWaiting = !!result;
+    await ensureData();
+    if (curVer !== v) return;
+    await refetchResult();
+    toast(`번역본: ${v.name}`);
+  } catch (e) {                                   // 받지 못하면 원래 번역본으로 되돌림
+    curVer = prev; settings.ver = prev.id; saveSettings(); showVerName(); if (sel) sel.value = prev.id;
+    data = null; dataPromise = null; chapterIdx.clear();
+    try { await ensureData(); } catch (e2) {}
+    toast(`${v.name}을(를) 받지 못해 ${prev.name}(으)로 되돌렸습니다. 인터넷 연결을 확인해 주세요.`);
+    if (result) { try { await refetchResult(); } catch (e3) {} }
+  } finally { dlWaiting = false; if (sel) sel.disabled = false; }
 }
 function gotoChapter(step) {
   if (!nav) return;
@@ -1115,10 +1173,14 @@ function bindApp() {
     const b = $("#btn-sync"); b.disabled = true;
     try { await refreshData("말씀 데이터를 새로 받았습니다."); }
     catch (e) { if (e.status === 401) { await doLogout(true, e.message); return; } toast("받지 못했습니다. 인터넷 연결을 확인해 주세요."); }
-    finally { b.disabled = false; if (data) setStatus(`말씀 ${data.rows.length.toLocaleString()}절이 이 기기에 저장되어 있습니다`); }
+    finally { b.disabled = false; if (data) setStatus(savedMsg(data.rows.length)); }
   });
   $("#btn-prev").addEventListener("click", () => gotoChapter(-1));
   $("#btn-next").addEventListener("click", () => gotoChapter(1));
+  const verSel = $("#o-ver");
+  VERSIONS.forEach(v => { const o = document.createElement("option"); o.value = v.id; o.textContent = v.name; verSel.appendChild(o); });
+  verSel.value = curVer.id; showVerName();
+  verSel.addEventListener("change", () => setVersion(verSel.value));
   $("#o-colon").checked = settings.colon;
   $("#o-colon").addEventListener("change", e => { settings.colon = e.target.checked; saveSettings(); render(); });
   $("#btn-selcopy").addEventListener("click", copySelected);
