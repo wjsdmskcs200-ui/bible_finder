@@ -166,7 +166,20 @@
   .sw input:checked { background: var(--accent); border-color: var(--accent); }
   .sw input:checked::after { transform: translateX(16px); background: var(--accent-ink); }
   .sw .lbl { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-  .result-head .acts { display: flex; gap: 8px; margin-left: auto; }
+  .result-head .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+  .btn.ghost.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .cmppanel { padding: 11px 16px 12px; border-bottom: 1px solid var(--line); background: var(--surface2); }
+  .cmp-title { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 7px; }
+  .cmp-title span { font-weight: 400; color: var(--faint); }
+  .cmp-list { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .cmp-note { font-size: 13px; color: var(--muted); margin-top: 7px; }
+  .cmp-note:empty { display: none; }
+  .cmpbox { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--line); display: grid; gap: 7px; }
+  .cmpline { color: var(--ink); }
+  .cmpline.miss { color: var(--faint); font-size: .9em; }
+  .cmplab { display: inline-block; font-size: 12px; line-height: 1.5; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 0 9px; margin-right: 7px; white-space: nowrap; vertical-align: 1px; }
+  .cmplab.base { color: var(--accent-ink); background: var(--accent); }
+  .result.is-empty .cmppanel { display: none; }
   .cols, .row { display: grid; grid-template-columns: 68px 1fr 96px; align-items: start; }
   .cols.kw, .row.kw { grid-template-columns: 108px 1fr 96px; }
   .cols { background: var(--surface2); font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; letter-spacing: .02em; }
@@ -368,9 +381,16 @@
         <label class="sw" title="1:1 형식으로 표시"><input type="checkbox" id="o-colon" aria-label="1:1 형식으로 표시"></label>
         <h2 id="r-title">&nbsp;</h2>
         <div class="acts">
+          <button class="btn ghost small" id="btn-cmp" type="button" aria-expanded="false" hidden>역본 비교</button>
           <button class="btn ghost small" id="btn-chapter" type="button" hidden>이번 장</button>
           <button class="btn primary small" id="btn-copyall" type="button">전체 복사</button>
+          <button class="btn primary small" id="btn-cmpcopy" type="button" hidden>역본 모두 복사</button>
         </div>
+      </div>
+      <div class="cmppanel" id="cmp-panel" hidden>
+        <div class="cmp-title">함께 볼 역본 <span>(원본 아래에 절마다 정리됩니다)</span></div>
+        <div class="cmp-list" id="cmp-list"></div>
+        <div class="cmp-note" id="cmp-note" role="status"></div>
       </div>
       <div class="cols" id="cols"><div>절</div><div>말씀 내용</div><div>복사</div></div>
       <div id="rows"></div>
@@ -759,10 +779,10 @@ async function restCount(ver = curVer) {      // 서버에 있는 구절 수 (�
   return m ? +m[1] : null;
 }
 const NO_DATA_MSG = "말씀 데이터를 읽어 오지 못했습니다.\n해당 번역본이 Supabase 에 올라가 있는지, 읽기 정책이 있는지 확인해 주세요.";
-async function downloadData(ver = curVer) {
+async function downloadData(ver = curVer, onProg = null) {
   const PAGE = 1000, Q = `${ver.table}?select=${ver.cols}${ver.extra}&order=book_no.asc,chapter.asc,verse.asc`;
   const stale = () => ver !== curVer;
-  const progress = txt => { if (stale()) return; setStatus(txt); if (dlWaiting) $("#r-title").textContent = txt; };
+  const progress = txt => { if (onProg) { onProg(txt); return; } if (stale()) return; setStatus(txt); if (dlWaiting) $("#r-title").textContent = txt; };
   let total = null;
   try { total = await restCount(ver); } catch (e) { if (e.status === 401 || e.status === 0) throw e; }
   let rowsRaw = [];
@@ -801,7 +821,7 @@ async function loadLocal(ver = curVer) {
 async function refreshData(why) {   // 서버에서 새로 받아 교체 (실패해도 기존 데이터는 그대로)
   const ver = curVer;
   const d = await downloadData(ver); if (ver !== curVer) return;
-  setData(d); await saveLocal(d, ver);
+  cmpReady.delete(ver.id); setData(d); await saveLocal(d, ver);
   if (why) toast(why);
 }
 async function checkUpdate() {      // 백그라운드: 서버 구절 수/저장 날짜 확인
@@ -835,7 +855,7 @@ async function waitData() {         // 검색 중에 아직 받는 중이면 진
   try { await ensureData(); } finally { dlWaiting = false; }
 }
 function clearLocalData() {
-  data = null; dataPromise = null; chapterIdx.clear(); setStatus("");
+  data = null; dataPromise = null; chapterIdx.clear(); setStatus(""); cmpReady.clear();
   VERSIONS.forEach(v => idb.del(v.key).catch(() => {}));
 }
 
@@ -868,7 +888,7 @@ async function searchText(query, cap = KW_CAP) {
 }
 
 /* ═════════════════════════  화면 (검색/표/복사)  ═════════════════════════ */
-const settings = Object.assign({ colon: false, fs: 17, kbOn: false, theme: "light", ver: "knkrv" }, store.get("bf_settings") || {});
+const settings = Object.assign({ colon: false, fs: 17, kbOn: false, theme: "light", ver: "knkrv", cmp: [] }, store.get("bf_settings") || {});
 const saveSettings = () => store.set("bf_settings", settings);
 let result = null;      // {mode:'ref'|'kw', title, title2, book, rows, multi}
 let nav = null;         // {book, chapter}
@@ -929,6 +949,75 @@ function fillText(el, text, terms) {          // 검색한 단어를 노란색�
   });
 }
 function hasTextSelection() { const s = window.getSelection && window.getSelection(); return !!(s && !s.isCollapsed && String(s).trim()); }
+/* ── 역본 비교: 원본(현재 번역본) 아래에 다른 번역본을 절마다 보여 줌 ── */
+const cmpReady = new Map();       // 번역본 id -> Map("책:장" -> [{verse, text}])  (불러온 것)
+let cmpOpen = false, cmpBusy = false;
+const cmpEffective = () => VERSIONS.filter(v => v !== curVer && (settings.cmp || []).includes(v.id));
+const cmpActive = () => !!result && result.mode === "ref" && cmpEffective().length > 0;
+function cmpVerse(v, r) {         // 다른 번역본의 같은 절 본문 (없으면 null)
+  const idx = v === curVer ? chapterIdx : cmpReady.get(v.id);
+  const a = idx && idx.get(r.book + ":" + r.chapter), f = a && a.find(x => x.verse === r.verse);
+  return f ? f.text : null;
+}
+async function loadCmp(v, onProg) {
+  let d = await loadLocal(v);
+  if (!d) { d = await downloadData(v, onProg); await saveLocal(d, v); }
+  const idx = new Map();
+  for (const r of d.rows) { const k = r.b + ":" + r.c; let a = idx.get(k); if (!a) idx.set(k, a = []); a.push({ verse: r.v, text: r.t }); }
+  cmpReady.set(v.id, idx);
+}
+async function applyCompare() {   // 고른 역본을 불러온 뒤 화면을 다시 그림
+  if (cmpBusy) return;
+  cmpBusy = true;
+  try {
+    const need = cmpEffective().filter(v => !cmpReady.has(v.id)), note = $("#cmp-note");
+    if (need.length) {
+      note.textContent = `${need.map(v => v.name).join(", ")} 내려받는 중…`;
+      const res = await Promise.allSettled(need.map(v => loadCmp(v, txt => { note.textContent = txt; })));
+      const failed = need.filter((v, i) => res[i].status === "rejected");
+      if (failed.length) {
+        settings.cmp = (settings.cmp || []).filter(id => !failed.some(v => v.id === id)); saveSettings();
+        note.textContent = `${failed.map(v => v.name).join(", ")}을(를) 받지 못했습니다. 인터넷 연결을 확인해 주세요.`;
+      } else note.textContent = "";
+    }
+  } finally { cmpBusy = false; }
+  render();
+}
+function renderCmpList() {
+  const box = $("#cmp-list"); if (!box) return;
+  box.replaceChildren();
+  VERSIONS.filter(v => v !== curVer).forEach(v => {
+    const lb = document.createElement("label"); lb.className = "chk";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = v.id; cb.checked = (settings.cmp || []).includes(v.id);
+    cb.addEventListener("change", () => {
+      const s = new Set(settings.cmp || []); if (cb.checked) s.add(v.id); else s.delete(v.id);
+      settings.cmp = [...s]; saveSettings(); applyCompare();
+    });
+    lb.append(cb, " " + v.name); box.appendChild(lb);
+  });
+}
+function updateCmpUi() {
+  const ref = !!result && result.mode === "ref" && result.rows.length > 0, n = ref ? cmpEffective().length : 0;
+  const b = $("#btn-cmp"); b.hidden = !ref; b.textContent = n ? `역본 비교 (${n})` : "역본 비교";
+  b.classList.toggle("on", ref && cmpOpen); b.setAttribute("aria-expanded", String(ref && cmpOpen));
+  $("#btn-cmpcopy").hidden = !(ref && n); $("#cmp-panel").hidden = !(ref && cmpOpen);
+  if (ref) renderCmpList();
+}
+async function copyAllVersions() {
+  if (!cmpActive()) return;
+  const list = [curVer, ...cmpEffective()];
+  if (list.some(v => v !== curVer && !cmpReady.has(v.id))) { toast("역본을 아직 불러오는 중입니다."); return; }
+  const mob = isMobileEnv(), single = result.rows.length === 1, r0 = result.rows[0];
+  const lines = [mob ? (single ? bracketRef(r0.book, r0.chapter, r0.verse) : `[${result.title2}]`) : curTitle()];
+  result.rows.forEach(r => {
+    if (!single) lines.push(`${result.multi ? r.chapter + ":" : ""}${r.verse}`);
+    list.forEach(v => { const x = v === curVer ? r.text : cmpVerse(v, r); if (x != null) lines.push(`[${v.name}] ${applyRepl(x)}`); });
+  });
+  if (await copyText(lines.join("\n"))) {
+    result.rows.forEach((_, i) => result.copied.add(i)); applyCopied();
+    flashBtn($("#btn-cmpcopy"), "복사됨 ✓"); toast(`${list.length}개 역본, ${result.rows.length}개 구절을 복사했습니다.`);
+  } else toast("복사에 실패했습니다.");
+}
 function appendRows(from, to) {
   const rowsEl = $("#rows"), kw = result.mode === "kw";
   for (let i = from; i < to; i++) {
@@ -938,6 +1027,17 @@ function appendRows(from, to) {
     v.textContent = kw ? `${bookShort.get(r.book)} ${r.chapter}:${r.verse}` : (result.multi ? `${r.chapter}:${r.verse}` : String(r.verse));
     if (kw) { v.classList.add("link"); v.title = "누르면 이 장 전체를 볼 수 있어요"; v.addEventListener("click", e => { e.stopPropagation(); openChapter(r.book, r.chapter, [r.verse]); }); }
     const t = document.createElement("div"); t.className = "t"; fillText(t, applyRepl(r.text), result.terms);
+    if (!kw && cmpActive()) {                                  // 역본 비교: 원본 아래에 다른 역본을 절마다 정리
+      const lab = document.createElement("span"); lab.className = "cmplab base"; lab.textContent = curVer.name; t.prepend(lab);
+      const box = document.createElement("div"); box.className = "cmpbox";
+      cmpEffective().forEach(v => {
+        const line = document.createElement("div"), l2 = document.createElement("span"); l2.className = "cmplab"; l2.textContent = v.name;
+        const x = cmpReady.has(v.id) ? cmpVerse(v, r) : undefined;
+        line.className = "cmpline" + (x == null ? " miss" : "");
+        line.append(l2, x === undefined ? "불러오는 중…" : x === null ? "(이 역본에는 없는 구절입니다)" : applyRepl(x)); box.appendChild(line);
+      });
+      t.appendChild(box);
+    }
     const c = document.createElement("div"); c.className = "c";
     const b = document.createElement("button"); b.className = "btn copy small"; b.type = "button"; b.textContent = "복사";
     b.addEventListener("click", async e => {
@@ -967,7 +1067,7 @@ function render() {
     EXAMPLES.forEach(x => { const b = document.createElement("button"); b.type = "button"; b.textContent = x; b.addEventListener("click", () => { $("#q").value = x; doSearch(); }); eg.appendChild(b); });
     e.appendChild(eg); rowsEl.appendChild(e);
     $("#btn-prev").disabled = true; $("#btn-next").disabled = true; $("#btn-chapter").hidden = true;
-    $("#btn-prev").hidden = false; $("#btn-next").hidden = false; updateSelBar();
+    $("#btn-prev").hidden = false; $("#btn-next").hidden = false; updateSelBar(); updateCmpUi();
     return;
   }
   $("#r-title").textContent = curTitle();
@@ -980,6 +1080,8 @@ function render() {
   $("#btn-prev").hidden = kw; $("#btn-next").hidden = kw;          // 단어 검색 결과에서는 이전/다음 장 버튼을 숨김
   $("#btn-prev").disabled = !on; $("#btn-next").disabled = !on;
   $("#btn-chapter").hidden = !(result.mode === "ref" && result.rows.length);
+  updateCmpUi();
+  if (cmpActive() && cmpEffective().some(v => !cmpReady.has(v.id)) && !cmpBusy) queueMicrotask(applyCompare);
 }
 // 복사한 절 표시: 행을 다시 만들지 않고 현재 기록(result.copied)대로 화면만 갱신
 /* ── 선택한 절 복사 ── */
@@ -1123,6 +1225,7 @@ async function setVersion(id) {
   const v = VERSIONS.find(x => x.id === id), prev = curVer; if (!v || v === prev) return;
   const sel = $("#o-ver");
   closeChapter();
+  if (cmpActive()) { cmpReady.set(prev.id, new Map(chapterIdx)); settings.cmp = [...new Set([...(settings.cmp || []), prev.id])]; }
   curVer = v; settings.ver = v.id; saveSettings(); showVerName();
   data = null; dataPromise = null; chapterIdx.clear(); setStatus(`${v.name} 말씀을 불러오는 중…`);
   if (sel) sel.disabled = true;
@@ -1192,6 +1295,8 @@ function bindApp() {
   const zoom = d => { settings.fs = Math.max(13, Math.min(30, settings.fs + d)); saveSettings(); applyFs(); };
   $("#btn-fsdown").addEventListener("click", () => zoom(-1));
   $("#btn-fsup").addEventListener("click", () => zoom(1));
+  $("#btn-cmp").addEventListener("click", () => { cmpOpen = !cmpOpen; updateCmpUi(); });
+  $("#btn-cmpcopy").addEventListener("click", copyAllVersions);
   $("#btn-copyall").addEventListener("click", async () => {
     if (!result) return;
     // 전체 복사: 항상 '장절 제목' + 절 번호가 붙은 본문
